@@ -545,6 +545,7 @@
   <p class="nota-ayuda">Toca una para escucharla:</p>
   <div class="voces" id="voces"></div>
   <div class="ajuste">Velocidad al hablar <input type="range" id="a-vozvel" min="0.6" max="1.3" step="0.05"></div>
+  <button class="btn-sec" id="btn-voces-telefono">🔎 Ver las voces que tiene mi teléfono</button>
   <button class="btn-sec" id="btn-voces-ayuda">❓ No se escucha ninguna voz</button>
   <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
   <div class="ajuste">Avisarme siempre <b>un día antes</b> <label class="interruptor"><input type="checkbox" id="a-diaantes"><i></i></label></div>
@@ -671,7 +672,7 @@ const Alarma = plugin('AlarmaChaski');        // alarmas de verdad, a pantalla c
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', diaAntes:true, nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'andres',
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', diaAntes:true, nombre:'', nombreElegido:false, voznombre:'', vozFija:'', vozvel:1, persona:'carlos',
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -917,37 +918,39 @@ const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
 // El tono grave suena a hombre y el agudo a mujer.
 const PAISES = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', VE:'Venezuela', EC:'Ecuador', UY:'Uruguay', '419':'Latinoamérica' };
 
-// Cuatro voces de hombre con acentos distintos y una de mujer.
-// 'busca' son los acentos que se intentan, en orden, entre los que tenga el teléfono.
+// Android solo trae dos acentos de español: el de España y el latino.
+// No inventamos acentos que el teléfono no tiene: cada voz dice el suyo de verdad.
+// 'busca' = qué acento prefiere · 'orden' = cuál de las voces de ese acento usa,
+// para que dos personas del mismo país no suenen igual.
 const PERSONAS = [
-  { id:'andres', emo:'🧔',   nombre:'Andrés', desc:'Hombre · colombiano', tono:0.78, vel:1.02, busca:['CO','419','US','MX'] },
-  { id:'diego',  emo:'🤠',   nombre:'Diego',  desc:'Hombre · argentino',  tono:0.66, vel:1.12, busca:['AR','UY','419','ES'] },
-  { id:'mateo',  emo:'🧑‍🌾', nombre:'Mateo',  desc:'Hombre · ecuatoriano', tono:0.78, vel:0.92, busca:['EC','PE','BO','419'] },
-  { id:'lucia',  emo:'👩',   nombre:'Lucía',  desc:'Mujer · clara',       tono:1.22, vel:1.00, busca:['ES','MX','US','419'] },
-  { id:'robot',  emo:'🤖',   nombre:'Robot',  desc:'Voz robótica',        tono:0.48, vel:1.15, busca:[] }
+  { id:'carlos', emo:'👨', nombre:'Carlos', desc:'Hombre · voz grave',   tono:0.68, vel:0.97, busca:['US','MX','419'], orden:0 },
+  { id:'mateo',  emo:'🧔', nombre:'Mateo',  desc:'Hombre · más joven',   tono:0.84, vel:1.08, busca:['US','MX','419'], orden:1 },
+  { id:'javier', emo:'🤠', nombre:'Javier', desc:'Hombre · de España',   tono:0.74, vel:1.00, busca:['ES'],            orden:0 },
+  { id:'lucia',  emo:'👩', nombre:'Lucía',  desc:'Mujer · clara',        tono:1.26, vel:1.00, busca:['US','MX','ES'],  orden:2 },
+  { id:'robot',  emo:'🤖', nombre:'Robot',  desc:'Voz robótica',         tono:0.45, vel:1.15, busca:[],                orden:3 }
 ];
 const persona = () => PERSONAS.find(p => p.id === datos.cfg.persona) || PERSONAS[0];
+const paisDe = v => ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
 
-// Busca la voz que mejor calce con el acento de esa persona
 function vozDePersona(p){
   const voces = vocesEspanol();
   if(!voces.length) return null;
-  const pais = v => ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
-  for(const quiero of (p.busca || [])){
-    const encontrada = voces.find(v => pais(v) === quiero);
-    if(encontrada) return encontrada;
+  // Si elegiste a mano una voz del teléfono, esa manda
+  if(datos.cfg.vozFija){
+    const fija = voces.find(v => v.name === datos.cfg.vozFija);
+    if(fija) return fija;
   }
-  // Si el teléfono no tiene ese acento, repartimos las voces que sí haya
-  const i = PERSONAS.findIndex(x => x.id === p.id);
-  return voces[i % voces.length];
+  for(const quiero of (p.busca || [])){
+    const delPais = voces.filter(v => paisDe(v) === quiero);
+    if(delPais.length) return delPais[(p.orden || 0) % delPais.length];
+  }
+  return voces[(p.orden || 0) % voces.length];
 }
 
-// Qué acento le tocó de verdad, para mostrarlo en la tarjeta
+// El acento que de verdad le tocó
 function acentoReal(p){
   const v = vozDePersona(p);
-  if(!v) return '';
-  const pais = ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
-  return PAISES[pais] || '';
+  return v ? (PAISES[paisDe(v)] || '') : '';
 }
 
 // ---------- LA VOZ QUE TE HABLA ----------
@@ -2560,16 +2563,14 @@ async function llenarVoces(){
   const hay = vocesEspanol().length;
   $('voces').innerHTML = PERSONAS.map(p => {
     const real = acentoReal(p);
-    // Si el teléfono no tiene ese acento, lo decimos en vez de mentir
-    const sub = p.busca.length && real && !p.desc.includes(real.toLowerCase())
-      ? p.desc + (real ? ' · suena ' + real : '')
-      : p.desc;
+    const sub = p.desc + (real && p.id !== 'robot' ? ' · ' + real : '');
     return '<button data-voz="'+p.id+'" class="'+(p.id === datos.cfg.persona ? 'sel' : '')+'">' +
       '<big>'+p.emo+'</big><span><b>'+p.nombre+'</b><small>'+esc(sub)+'</small></span><i>🔊</i>' +
     '</button>';
   }).join('') +
-    (hay ? '<p class="nota-ayuda">Los acentos dependen de las voces que tenga el teléfono. Instala más desde el botón de abajo.</p>'
-         : '<p class="nota-ayuda">⚠️ El teléfono no tiene voces en español. Toca el botón de abajo para instalarlas.</p>');
+    (hay ? '<p class="nota-ayuda">Android solo trae español de <b>España</b> y <b>latino</b>. No existen voces de Colombia, Argentina ni Ecuador: lo que cambia entre estas cinco es la persona y el tono.</p>'
+         : '<p class="nota-ayuda">⚠️ El teléfono no tiene voces en español. Toca "No se escucha ninguna voz" para instalarlas.</p>');
+  if(datos.cfg.vozFija) $('voces').innerHTML += '<p class="nota-ayuda">🔒 Estás usando una voz fija del teléfono. Quítala abajo para volver a los 5 personajes.</p>';
 }
 llenarVoces();
 try{ speechSynthesis.onvoiceschanged = llenarVoces; }catch(e){}
@@ -2588,6 +2589,7 @@ function ayudaVoces(){
   $('modal-caja').innerHTML =
     '<h2>🗣️ Que Chaski te hable</h2>' +
     '<div class="alerta">Voces en español encontradas: <b>'+voces.length+'</b>'+(voces.length ? '' : '<br>Tu teléfono necesita instalar el español.')+'</div>' +
+    '<p class="nota-ayuda">ℹ️ Android solo ofrece dos acentos de español: <b>España</b> y <b>latino</b> (es-US). No hay voces de Colombia, Argentina ni Ecuador, ni gratis ni pagadas, en el motor de Google del teléfono.</p>' +
     '<ol>' +
       '<li>Sube el <b>volumen de multimedia</b> (no el del timbre) con el teléfono desbloqueado.</li>' +
       '<li>Revisa que <b>«Decir la tarea en voz alta»</b> esté encendido aquí en ⚙️.</li>' +
@@ -2610,6 +2612,49 @@ function ayudaVoces(){
   };
 }
 $('btn-voces-ayuda').onclick = ayudaVoces;
+
+// Muestra las voces reales instaladas, para probarlas y elegir una
+async function verVocesTelefono(){
+  await cargarVoces();
+  const voces = vocesEspanol();
+  // Android nombra sus voces con códigos (es-us-x-sfb-local). Las mostramos como "Voz 1".
+  const contador = {};
+  const limpiar = v => {
+    const n = v.name.replace(/^(Google|Microsoft)\s+/i,'').replace(/\s*\(.*\)/,'').trim();
+    if(/^[a-z]{2}[-_][a-z]{2}[-_]/i.test(n) || !/[ A-ZÁÉÍÓÚÑ]/.test(n)){
+      const p = paisDe(v);
+      contador[p] = (contador[p] || 0) + 1;
+      return 'Voz ' + contador[p] + (v.name.includes('network') ? ' (necesita internet)' : '');
+    }
+    return n;
+  };
+  $('modal-caja').innerHTML =
+    '<h2>🔎 Voces de tu teléfono</h2>' +
+    '<p class="nota-ayuda">Estas son las <b>' + voces.length + '</b> voces en español que tienes instaladas. Tócalas para escucharlas y quedarte con una.</p>' +
+    (voces.length ? '<div class="voces" id="lista-voces">' + voces.map(v =>
+        '<button data-nombre="'+esc(v.name)+'">' +
+          '<big>🔊</big><span><b>' + esc(limpiar(v)) + '</b><small>' + (PAISES[paisDe(v)] || v.lang) + ' · ' + esc(v.name) + '</small></span>' +
+          '<i>' + (datos.cfg.vozFija === v.name ? '✅' : '▶') + '</i>' +
+        '</button>').join('') + '</div>'
+      : '<p class="nota-ayuda">No hay ninguna. Instálalas desde "No se escucha ninguna voz".</p>') +
+    (datos.cfg.vozFija ? '<button class="btn-sec" id="v-quitar" style="text-align:center">↩️ Volver a los 5 personajes</button>' : '') +
+    '<button class="cerrar" id="m-cerrar">Cerrar</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+  const q = $('v-quitar');
+  if(q) q.onclick = () => { datos.cfg.vozFija = ''; guardar(); llenarVoces(); verVocesTelefono(); aviso('↩️ Volviste a los personajes'); };
+  const lv = $('lista-voces');
+  if(lv) lv.onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    datos.cfg.vozFija = b.dataset.nombre; datos.cfg.voz = true; guardar();
+    document.querySelectorAll('#lista-voces i').forEach(i => i.textContent = '▶');
+    b.querySelector('i').textContent = '✅';
+    llenarVoces(); probarVoz(); vibrar(20);
+    aviso('✅ Voz fija elegida');
+    setTimeout(verVocesTelefono, 2500);   // repinta para mostrar el botón de volver
+  };
+}
+$('btn-voces-telefono').onclick = verVocesTelefono;
 $('a-vozvel').value = datos.cfg.vozvel || 1;
 $('a-vozvel').onchange = e => { datos.cfg.vozvel = +e.target.value; guardar(); probarVoz(); };
 function probarVoz(){
