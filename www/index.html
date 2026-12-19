@@ -307,6 +307,18 @@
   .barritas i:nth-child(5){animation-delay:.4s;background:var(--cian)}
   @keyframes vibra{0%,100%{height:6px}50%{height:24px}}
 
+  .hist-item{cursor:pointer}
+  .hist-item:active{transform:scale(.98)}
+  .hist-item .hv{font-size:13px;color:var(--suave);flex:none}
+  .det{font-size:15px;line-height:1.8}
+  .det div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--borde)}
+  .det div span:first-child{color:var(--suave);flex:none}
+  .det div span:last-child{text-align:right;overflow-wrap:anywhere}
+  .det .grande{display:block;text-align:center;border:0;padding:6px 0 14px}
+  .det .grande big{font-size:52px;display:block;margin-bottom:6px}
+  .det .grande b{font-size:20px}
+  .btn-rojo{width:100%;margin-top:10px;padding:13px;border-radius:14px;background:rgba(255,92,122,.15);border:1px solid rgba(255,92,122,.5);color:#ffc2cf;font-weight:700;text-align:center}
+
   /* Manual */
   .guia{text-align:center}
   .guia .ico{font-size:64px;line-height:1;margin:6px 0 10px;animation:flotar2 2.6s ease-in-out infinite}
@@ -659,7 +671,7 @@ const Alarma = plugin('AlarmaChaski');        // alarmas de verdad, a pantalla c
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', diaAntes:true, nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'carlos',
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', diaAntes:true, nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'andres',
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -903,25 +915,39 @@ const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
 // ---------- LAS 5 VOCES DE CHASKI ----------
 // Cada una mezcla una voz del teléfono con un tono distinto.
 // El tono grave suena a hombre y el agudo a mujer.
+const PAISES = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', VE:'Venezuela', EC:'Ecuador', UY:'Uruguay', '419':'Latinoamérica' };
+
+// Cuatro voces de hombre con acentos distintos y una de mujer.
+// 'busca' son los acentos que se intentan, en orden, entre los que tenga el teléfono.
 const PERSONAS = [
-  { id:'carlos',  emo:'👨',  nombre:'Carlos',  desc:'Grave y tranquilo',       tono:0.72, vel:0.95, sexo:'h' },
-  { id:'lucia',   emo:'👩',  nombre:'Lucía',   desc:'Clara y amable',          tono:1.20, vel:1.00, sexo:'m' },
-  { id:'marco',   emo:'🧔',  nombre:'Marco',   desc:'Enérgico, te apura',      tono:0.88, vel:1.18, sexo:'h' },
-  { id:'valeria', emo:'👧',  nombre:'Valeria', desc:'Dulce y pausada',         tono:1.38, vel:0.90, sexo:'m' },
-  { id:'robot',   emo:'🤖',  nombre:'Robot',   desc:'Divertido, de película',  tono:0.55, vel:1.10, sexo:'x' }
+  { id:'andres', emo:'🧔',   nombre:'Andrés', desc:'Hombre · colombiano', tono:0.78, vel:1.02, busca:['CO','419','US','MX'] },
+  { id:'diego',  emo:'🤠',   nombre:'Diego',  desc:'Hombre · argentino',  tono:0.66, vel:1.12, busca:['AR','UY','419','ES'] },
+  { id:'mateo',  emo:'🧑‍🌾', nombre:'Mateo',  desc:'Hombre · ecuatoriano', tono:0.78, vel:0.92, busca:['EC','PE','BO','419'] },
+  { id:'lucia',  emo:'👩',   nombre:'Lucía',  desc:'Mujer · clara',       tono:1.22, vel:1.00, busca:['ES','MX','US','419'] },
+  { id:'robot',  emo:'🤖',   nombre:'Robot',  desc:'Voz robótica',        tono:0.48, vel:1.15, busca:[] }
 ];
 const persona = () => PERSONAS.find(p => p.id === datos.cfg.persona) || PERSONAS[0];
 
-// Reparte las voces del teléfono entre las personas, para que no suenen todas igual
+// Busca la voz que mejor calce con el acento de esa persona
 function vozDePersona(p){
   const voces = vocesEspanol();
   if(!voces.length) return null;
-  if(datos.cfg.voznombre){
-    const fija = voces.find(v => v.name === datos.cfg.voznombre);
-    if(fija) return fija;
+  const pais = v => ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
+  for(const quiero of (p.busca || [])){
+    const encontrada = voces.find(v => pais(v) === quiero);
+    if(encontrada) return encontrada;
   }
+  // Si el teléfono no tiene ese acento, repartimos las voces que sí haya
   const i = PERSONAS.findIndex(x => x.id === p.id);
   return voces[i % voces.length];
+}
+
+// Qué acento le tocó de verdad, para mostrarlo en la tarjeta
+function acentoReal(p){
+  const v = vozDePersona(p);
+  if(!v) return '';
+  const pais = ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
+  return PAISES[pais] || '';
 }
 
 // ---------- LA VOZ QUE TE HABLA ----------
@@ -1955,13 +1981,81 @@ function verHistorial(){
     '<h3 style="font-size:13px;color:var(--suave);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.8px">Últimos 7 días</h3>' +
     '<div class="barras">'+barras+'</div>' +
     '<div class="buscador"><input id="h-buscar" placeholder="Buscar en el historial…" value="'+esc(filtroHist)+'"><button class="mini" id="h-exportar" title="Guardar historial">💾</button></div>' +
+    '<p class="nota-ayuda">👆 Toca cualquier línea para ver el detalle.</p>' +
     '<div id="h-lista"></div>' +
+    '<button class="btn-rojo" id="h-borrar-todo">🗑️ Borrar todo el historial</button>' +
     '<button class="cerrar" id="m-cerrar">Cerrar</button>';
   $('modal').classList.remove('oculto');
   pintarHistorial();
   $('m-cerrar').onclick = cerrarModal;
   $('h-exportar').onclick = exportarHistorial;
   $('h-buscar').addEventListener('input', e => { filtroHist = e.target.value; pintarHistorial(); });
+  $('h-borrar-todo').onclick = borrarTodoHistorial;
+  $('h-lista').onclick = e => {
+    const it = e.target.closest('.hist-item'); if(!it) return;
+    verDetalleHistorial(+it.dataset.i);
+  };
+}
+
+// ---------- Detalle de una línea del historial ----------
+function verDetalleHistorial(i){
+  const h = (datos.historial || [])[i];
+  if(!h){ verHistorial(); return; }
+  const tp = TIPOS[h.tipo] || ['•','Movimiento'];
+  const cuandoPaso = new Date(h.t);
+  const fechaLarga = d => DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_L[d.getMonth()] + ' de ' + d.getFullYear();
+  // ¿La tarea todavía existe en la agenda?
+  const viva = datos.tareas.find(t => t.texto === h.texto && !t.hecha);
+
+  $('modal-caja').innerHTML =
+    '<h2>Detalle</h2>' +
+    '<div class="det">' +
+      '<div class="grande"><big>'+h.emoji+'</big><b>'+esc(h.texto)+'</b></div>' +
+      '<div><span>Qué pasó</span><span>'+tp[0]+' '+tp[1]+'</span></div>' +
+      (h.extra ? '<div><span>Detalle</span><span>'+esc(h.extra)+'</span></div>' : '') +
+      '<div><span>Día</span><span>'+fechaLarga(cuandoPaso)+'</span></div>' +
+      '<div><span>Hora</span><span>'+hhmm(cuandoPaso)+'</span></div>' +
+      (h.due ? '<div><span>Era para</span><span>'+cuando(h.due)+'</span></div>' : '') +
+      (viva ? '<div><span>En tu agenda</span><span>✅ sigue pendiente</span></div>' : '') +
+    '</div>' +
+    (viva ? '<button class="btn-sec" id="d-ver" style="text-align:center">📅 Ver esa tarea en la agenda</button>' : '') +
+    '<button class="btn-sec" id="d-repetir" style="text-align:center">🔁 Volver a agendar esto</button>' +
+    '<button class="btn-rojo" id="d-borrar">🗑️ Borrar esta línea del historial</button>' +
+    '<button class="cerrar" id="d-volver">‹ Volver al historial</button>';
+
+  $('d-volver').onclick = verHistorial;
+  $('d-borrar').onclick = () => {
+    datos.historial.splice(i, 1); guardar();
+    aviso('🗑 Línea borrada'); vibrar(30); verHistorial();
+  };
+  $('d-repetir').onclick = () => {
+    cerrarModal();
+    $('in-texto').value = h.texto; $('f-emoji').value = h.emoji;
+    manualEmoji = true; alEscribir();
+    $('form').scrollIntoView({ behavior:'smooth', block:'start' });
+    aviso('✏️ Ponle día y hora, y agéndalo de nuevo');
+  };
+  const bv = $('d-ver');
+  if(bv) bv.onclick = () => { cerrarModal(); elegirDia(ymd(new Date(viva.due))); };
+}
+
+// Borra todo el historial (pregunta antes)
+function borrarTodoHistorial(){
+  const n = (datos.historial || []).length;
+  if(!n){ aviso('El historial ya está vacío'); return; }
+  $('modal-caja').innerHTML =
+    '<div class="guia"><div class="ico">🗑️</div>' +
+    '<h2>¿Borrar todo?</h2>' +
+    '<p>Se borrarán las <b>'+n+'</b> líneas del historial.<br>Tus tareas y tus puntos no se tocan.<br>Esto no se puede deshacer.</p>' +
+    '<div class="guia-btns">' +
+      '<button id="b-no">No, volver</button>' +
+      '<button class="pri" id="b-si" style="background:linear-gradient(135deg,#ff5c7a,#ff4fa3)">Sí, borrar todo</button>' +
+    '</div></div>';
+  $('b-no').onclick = verHistorial;
+  $('b-si').onclick = () => {
+    datos.historial = []; guardar(); vibrar([40,60,40]);
+    aviso('🧹 Historial vacío'); verHistorial();
+  };
 }
 
 function pintarHistorial(){
@@ -1981,9 +2075,10 @@ function pintarHistorial(){
       html += '<div class="hist-dia">'+(k === hoy ? 'Hoy' : k === ymd(ayer) ? 'Ayer' : DIAS_L[d.getDay()]+' '+d.getDate()+' de '+MESES_L[d.getMonth()])+'</div>';
     }
     const tp = TIPOS[h.tipo] || ['•',''];
-    html += '<div class="hist-item tipo-'+h.tipo+'"><span class="he">'+h.emoji+'</span>' +
+    const pos = datos.historial.indexOf(h);
+    html += '<div class="hist-item tipo-'+h.tipo+'" data-i="'+pos+'"><span class="he">'+h.emoji+'</span>' +
             '<span class="ht">'+esc(h.texto)+'<small>'+tp[0]+' '+tp[1]+(h.extra ? ' · '+esc(h.extra) : '')+'</small></span>' +
-            '<span class="hh">'+hhmm(d)+'</span></div>';
+            '<span class="hh">'+hhmm(d)+'</span><span class="hv">›</span></div>';
   });
   if(lista.length > 150) html += '<p class="nota-ayuda">… y '+(lista.length-150)+' más. Usa el buscador 🔍</p>';
   caja.innerHTML = html;
@@ -2459,15 +2554,22 @@ $('a-apagar').onchange = e => { datos.cfg.apagar = e.target.value; guardar(); av
 $('a-vol').onchange = e => { datos.cfg.vol = +e.target.value; guardar(); sonidoAviso(); };
 $('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Listo, '+nombre()+'. Ya puedo hablarte.'); };
 
-// Dibuja las 5 voces para elegir
+// Dibuja las voces para elegir
 async function llenarVoces(){
   await cargarVoces();
   const hay = vocesEspanol().length;
-  $('voces').innerHTML = PERSONAS.map(p =>
-    '<button data-voz="'+p.id+'" class="'+(p.id === datos.cfg.persona ? 'sel' : '')+'">' +
-      '<big>'+p.emo+'</big><span><b>'+p.nombre+'</b><small>'+p.desc+'</small></span><i>🔊</i>' +
-    '</button>').join('') +
-    (hay ? '' : '<p class="nota-ayuda">⚠️ El teléfono no tiene voces en español. Toca el botón de abajo para instalarlas.</p>');
+  $('voces').innerHTML = PERSONAS.map(p => {
+    const real = acentoReal(p);
+    // Si el teléfono no tiene ese acento, lo decimos en vez de mentir
+    const sub = p.busca.length && real && !p.desc.includes(real.toLowerCase())
+      ? p.desc + (real ? ' · suena ' + real : '')
+      : p.desc;
+    return '<button data-voz="'+p.id+'" class="'+(p.id === datos.cfg.persona ? 'sel' : '')+'">' +
+      '<big>'+p.emo+'</big><span><b>'+p.nombre+'</b><small>'+esc(sub)+'</small></span><i>🔊</i>' +
+    '</button>';
+  }).join('') +
+    (hay ? '<p class="nota-ayuda">Los acentos dependen de las voces que tenga el teléfono. Instala más desde el botón de abajo.</p>'
+         : '<p class="nota-ayuda">⚠️ El teléfono no tiene voces en español. Toca el botón de abajo para instalarlas.</p>');
 }
 llenarVoces();
 try{ speechSynthesis.onvoiceschanged = llenarVoces; }catch(e){}
