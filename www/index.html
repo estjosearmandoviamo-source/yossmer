@@ -269,6 +269,28 @@
   .fila-nombre button{width:54px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--rosa),var(--violeta));font-size:22px}
   .fila-nombre button.escuchando{animation:latido 1s infinite}
 
+  /* Elegir voz */
+  .voces{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .voces button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--borde);text-align:left;transition:.2s}
+  .voces button.sel{background:rgba(124,92,255,.22);border-color:var(--violeta)}
+  .voces button big{font-size:28px;flex:none}
+  .voces button span{flex:1;min-width:0}
+  .voces button b{display:block;font-size:15px}
+  .voces button small{color:var(--suave);font-size:12px}
+  .voces button i{font-style:normal;font-size:20px;opacity:.6}
+  .voces button.sel i{opacity:1}
+
+  /* Ondas que se mueven cuando Chaski habla */
+  .hablando .ondas i{animation-duration:1s!important}
+  .barritas{display:flex;align-items:center;justify-content:center;gap:4px;height:26px;margin-top:6px;opacity:0;transition:opacity .3s}
+  .barritas.ver{opacity:1}
+  .barritas i{width:4px;border-radius:3px;background:var(--cian);height:6px;animation:vibra .9s ease-in-out infinite}
+  .barritas i:nth-child(2){animation-delay:.1s;background:var(--violeta)}
+  .barritas i:nth-child(3){animation-delay:.2s;background:var(--rosa)}
+  .barritas i:nth-child(4){animation-delay:.3s;background:var(--violeta)}
+  .barritas i:nth-child(5){animation-delay:.4s;background:var(--cian)}
+  @keyframes vibra{0%,100%{height:6px}50%{height:24px}}
+
   /* Manual */
   .guia{text-align:center}
   .guia .ico{font-size:64px;line-height:1;margin:6px 0 10px;animation:flotar2 2.6s ease-in-out infinite}
@@ -486,10 +508,9 @@
   </div>
   <div class="ajuste">Volumen <input type="range" id="a-vol" min="0.1" max="1" step="0.05"></div>
   <div class="ajuste">Decir la tarea en voz alta <label class="interruptor"><input type="checkbox" id="a-voz"><i></i></label></div>
-  <div class="ajuste">¿Qué voz? <select id="a-voznombre"></select></div>
+  <p class="nota-ayuda">Toca una para escucharla:</p>
+  <div class="voces" id="voces"></div>
   <div class="ajuste">Velocidad al hablar <input type="range" id="a-vozvel" min="0.6" max="1.3" step="0.05"></div>
-  <div class="ajuste">Tono de la voz <input type="range" id="a-voztono" min="0.6" max="1.5" step="0.05"></div>
-  <button class="btn-sec" id="btn-probar-voz">🗣️ Escuchar cómo te hablará</button>
   <button class="btn-sec" id="btn-voces-ayuda">❓ No se escucha ninguna voz</button>
   <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
   <div class="ajuste">Mantener pantalla encendida <label class="interruptor"><input type="checkbox" id="a-pantalla"><i></i></label></div>
@@ -559,6 +580,7 @@
   <p id="a-sub">¡Es la hora!</p>
   <p id="a-nota"></p>
   <div id="a-clima"></div>
+  <div class="barritas" id="barritas"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="a-botones">
     <div id="a-mision"></div>
     <div class="fila">
@@ -590,7 +612,9 @@
    Todo se guarda en el propio teléfono. Solo el clima y el dictado
    usan internet; lo demás funciona sin conexión.
    ================================================================= */
-const $ = id => document.getElementById(id);
+// Busca un elemento por su id. Si no existe, devuelve uno falso para que la app no se rompa.
+const SIN_ELEMENTO = new Proxy({}, { get: () => () => {}, set: () => true });
+const $ = id => document.getElementById(id) || SIN_ELEMENTO;
 const CLAVE = 'chaski_v1';
 const TITULO = document.title;
 const ES_WEB = location.protocol.startsWith('http');
@@ -610,7 +634,7 @@ const TTS   = plugin('TextToSpeech');         // la voz del teléfono
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, voztono:1.05,
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'carlos',
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -823,6 +847,30 @@ const sonidoAviso = () => { nota(988,0,0.25,'sine',0.3); nota(1319,0.18,0.5,'sin
 const sonidoFanfarria = () => [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64],[1319,.8]].forEach(([f,t])=>{ nota(f,t,0.45,'triangle',0.3); nota(f/2,t,0.45,'sine',0.15); });
 const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
 
+// ---------- LAS 5 VOCES DE CHASKI ----------
+// Cada una mezcla una voz del teléfono con un tono distinto.
+// El tono grave suena a hombre y el agudo a mujer.
+const PERSONAS = [
+  { id:'carlos',  emo:'👨',  nombre:'Carlos',  desc:'Grave y tranquilo',       tono:0.72, vel:0.95, sexo:'h' },
+  { id:'lucia',   emo:'👩',  nombre:'Lucía',   desc:'Clara y amable',          tono:1.20, vel:1.00, sexo:'m' },
+  { id:'marco',   emo:'🧔',  nombre:'Marco',   desc:'Enérgico, te apura',      tono:0.88, vel:1.18, sexo:'h' },
+  { id:'valeria', emo:'👧',  nombre:'Valeria', desc:'Dulce y pausada',         tono:1.38, vel:0.90, sexo:'m' },
+  { id:'robot',   emo:'🤖',  nombre:'Robot',   desc:'Divertido, de película',  tono:0.55, vel:1.10, sexo:'x' }
+];
+const persona = () => PERSONAS.find(p => p.id === datos.cfg.persona) || PERSONAS[0];
+
+// Reparte las voces del teléfono entre las personas, para que no suenen todas igual
+function vozDePersona(p){
+  const voces = vocesEspanol();
+  if(!voces.length) return null;
+  if(datos.cfg.voznombre){
+    const fija = voces.find(v => v.name === datos.cfg.voznombre);
+    if(fija) return fija;
+  }
+  const i = PERSONAS.findIndex(x => x.id === p.id);
+  return voces[i % voces.length];
+}
+
 // ---------- LA VOZ QUE TE HABLA ----------
 // En la app usamos el motor de voz de Android; en el navegador, el del navegador.
 let vocesLista = [], vozProbada = null;
@@ -840,13 +888,16 @@ async function cargarVoces(){
 }
 function vocesEspanol(){ return vocesLista.filter(v => (v.lang||'').toLowerCase().startsWith('es')); }
 
-// Elige la voz: la que guardaste, o la mejor en español latino
-function vozElegida(){
-  const voces = vocesEspanol();
-  if(!voces.length) return null;
-  return voces.find(v => v.name === datos.cfg.voznombre)
-      || voces.find(v => /es[-_](BO|419|MX|US|AR|CO|PE|CL)/i.test(v.lang))
-      || voces[0];
+// Mueve las barritas mientras Chaski habla
+let tAnim = null;
+function animarVoz(txt){
+  const b = $('barritas'); if(!b) return;
+  b.classList.add('ver');
+  document.body.classList.add('hablando');
+  clearTimeout(tAnim);
+  // Dura más o menos lo que tarda en decir la frase
+  tAnim = setTimeout(() => { b.classList.remove('ver'); document.body.classList.remove('hablando'); },
+                     Math.min(14000, 1200 + txt.length * 75));
 }
 
 function callar(){
@@ -855,8 +906,10 @@ function callar(){
 
 function hablar(txt){
   if(!txt) return;
-  const voz = vozElegida();
-  const vel = datos.cfg.vozvel || 1, tono = datos.cfg.voztono || 1;
+  const p = persona();
+  const voz = vozDePersona(p);
+  const vel = (datos.cfg.vozvel || 1) * p.vel, tono = p.tono;
+  animarVoz(txt);
   if(NATIVO && TTS){
     const base = { text:txt, lang:(voz && voz.lang) || 'es-ES', rate:vel, pitch:tono, volume:datos.cfg.vol };
     TTS.stop().catch(()=>{});
@@ -1135,7 +1188,8 @@ async function cargarClima(forzar=false){
   if(!forzar && clima && clima.lugar === c.nombre && Date.now() - clima.hora < 30*60000){ pintarClima(); return; }
   $('clima').classList.add('cargando');
   const url = 'https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+
-    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation'+
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation,rain,showers,cloud_cover'+
+    '&minutely_15=precipitation,weather_code&forecast_minutely_15=8'+
     '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'+
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset'+
     '&timezone=auto&forecast_days=3';
@@ -1161,18 +1215,50 @@ function climaEn(ms){
   return { temp: Math.round(h.temperature_2m[i]), lluvia: h.precipitation_probability[i], ...infoClima(h.weather_code[i], h.is_day[i]) };
 }
 
+// ¿De verdad está lloviendo ahora? El modelo a veces dice lluvia y no cae ni una gota.
+// Por eso miramos los milímetros medidos, no solo el código del pronóstico.
+function estadoReal(act){
+  const mm = (act.precipitation || 0) + (act.rain || 0) + (act.showers || 0);
+  const lloviendo = mm > 0.05;
+  let codigo = act.weather_code;
+  // El modelo dice lluvia pero no está cayendo nada: mostramos el cielo, no lluvia
+  if(esLluvia(codigo) && !lloviendo && codigo < 95){
+    const nubes = act.cloud_cover;
+    codigo = nubes == null ? 2 : nubes > 80 ? 3 : nubes > 40 ? 2 : 1;
+    return { codigo, mm, lloviendo:false, corregido:true };
+  }
+  return { codigo, mm, lloviendo, corregido:false };
+}
+
+// ¿Va a llover en las próximas 2 horas? (datos cada 15 minutos)
+function lluviaPronto(){
+  const m = clima && clima.d.minutely_15;
+  if(!m || !m.time) return null;
+  const ahora = Date.now();
+  for(let i = 0; i < m.time.length; i++){
+    const t = new Date(m.time[i]).getTime();
+    if(t >= ahora && (m.precipitation[i] || 0) > 0.1){
+      const min = Math.round((t - ahora)/60000);
+      return { min, mm:m.precipitation[i] };
+    }
+  }
+  return null;
+}
+
 function pintarClima(){
   if(!clima) return;
   const d = clima.d, act = d.current, dia = d.daily;
-  const info = infoClima(act.weather_code, act.is_day);
+  const real = estadoReal(act);
+  const info = infoClima(real.codigo, act.is_day);
   $('clima').classList.remove('cargando');
   $('c-lugar').textContent = '📍 ' + clima.lugar;
   $('c-icono').textContent = info.icono;
-  $('c-icono').className = 'icono ' + (act.weather_code === 0 && act.is_day ? 'sol' : 'flota');
+  $('c-icono').className = 'icono ' + (real.codigo === 0 && act.is_day ? 'sol' : 'flota');
   $('c-temp').innerHTML = Math.round(act.temperature_2m) + '° <small>sensación ' + Math.round(act.apparent_temperature) + '°</small>';
-  $('c-desc').textContent = info.texto + ' · máx ' + Math.round(dia.temperature_2m_max[0]) + '° / mín ' + Math.round(dia.temperature_2m_min[0]) + '°';
+  $('c-desc').textContent = info.texto + (real.lloviendo ? ' · ☔ cayendo ' + real.mm.toFixed(1) + ' mm' : '')
+    + ' · máx ' + Math.round(dia.temperature_2m_max[0]) + '° / mín ' + Math.round(dia.temperature_2m_min[0]) + '°';
   $('c-datos').innerHTML =
-    '<div>Lluvia<b>☔ '+(dia.precipitation_probability_max[0] ?? '-')+'%</b></div>'+
+    '<div>'+(real.lloviendo ? 'Lloviendo' : 'Prob. lluvia')+'<b>'+(real.lloviendo ? '🌧️ '+real.mm.toFixed(1)+'mm' : '☔ '+(dia.precipitation_probability_max[0] ?? '-')+'%')+'</b></div>'+
     '<div>Humedad<b>💧 '+act.relative_humidity_2m+'%</b></div>'+
     '<div>Viento<b>🍃 '+Math.round(act.wind_speed_10m)+'</b></div>'+
     '<div>UV<b>🔆 '+Math.round(dia.uv_index_max[0] ?? 0)+'</b></div>';
@@ -1190,20 +1276,26 @@ function pintarClima(){
 
   // Consejo inteligente
   const consejos = [];
-  if(dia.precipitation_probability_max[0] >= 50) consejos.push('☔ Hoy puede llover: lleva paraguas o poncho');
+  const pronto = lluviaPronto();
+  if(real.lloviendo) consejos.push('🌧️ Está lloviendo ahora mismo');
+  else if(pronto) consejos.push('🌦️ Puede empezar a llover en unos ' + pronto.min + ' min');
+  else if(real.corregido) consejos.push('🌥️ El pronóstico esperaba lluvia, pero ahora no está cayendo');
+  else if(dia.precipitation_probability_max[0] >= 50) consejos.push('☔ Hay probabilidad de lluvia hoy: lleva paraguas');
   if(dia.temperature_2m_max[0] >= 32) consejos.push('🥵 Calor fuerte: toma mucha agua');
   if(dia.uv_index_max[0] >= 9) consejos.push('🧴 Sol muy fuerte: usa gorra y bloqueador');
-  if(act.weather_code >= 95) consejos.push('⚡ Tormenta: evita estar bajo árboles');
+  if(act.weather_code >= 95) consejos.push('⚡ Tormenta cerca: evita estar bajo árboles');
   if(dia.temperature_2m_min[0] <= 15) consejos.push('🧥 Puede hacer frío (surazo): lleva chamarra');
   $('c-consejo').textContent = consejos.join(' · ');
   $('c-consejo').classList.toggle('oculto', !consejos.length);
 
   // Animación de lluvia dentro de la tarjeta
-  $('lluvia').innerHTML = esLluvia(act.weather_code)
+  $('lluvia').innerHTML = real.lloviendo
     ? Array.from({length:28}, () => '<i style="left:'+(Math.random()*100)+'%;animation-duration:'+(0.6+Math.random()*0.6)+'s;animation-delay:-'+Math.random()+'s"></i>').join('')
     : '';
   const minutos = Math.round((Date.now() - clima.hora)/60000);
-  $('c-act').textContent = minutos < 1 ? 'Actualizado ahora' : 'Actualizado hace ' + (minutos < 60 ? minutos+' min' : Math.round(minutos/60)+' h');
+  $('c-act').innerHTML = (minutos < 1 ? 'Hace un momento' : 'Hace ' + (minutos < 60 ? minutos+' min' : Math.round(minutos/60)+' h')) +
+    ' · <span id="c-fuente" style="color:var(--cian);cursor:pointer">Open-Meteo ⓘ</span>';
+  const fu = $('c-fuente'); if(fu) fu.onclick = explicarClima;
   render();
 }
 
@@ -1288,6 +1380,36 @@ function programarNativo(){
 // Cuando la alarma se ve dentro de la app, se quita la del sistema
 function quitarAvisosNativos(){
   if(NATIVO && Notis) Notis.removeAllDeliveredNotifications().catch(()=>{});
+}
+
+// Explica de dónde sale el clima y por qué a veces no coincide
+function explicarClima(){
+  const c = datos.cfg.ciudad;
+  $('modal-caja').innerHTML =
+    '<h2>🌦️ ¿De dónde sale el clima?</h2>' +
+    '<div class="caja" style="background:rgba(255,255,255,.06);border:1px solid var(--borde);border-radius:16px;padding:12px;font-size:14.5px;line-height:1.6">' +
+      'Viene de <b>Open-Meteo</b>, un servicio gratuito que junta los modelos de varios servicios meteorológicos del mundo (el europeo ECMWF, el estadounidense GFS y el alemán ICON).' +
+    '</div>' +
+    '<p class="nota-ayuda">Punto que estás mirando:<br><b>📍 '+esc(c.nombre)+'</b> · '+(+c.lat).toFixed(4)+', '+(+c.lon).toFixed(4)+'</p>' +
+    '<h3 style="font-size:13px;color:var(--suave);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.8px">Por qué a veces no coincide</h3>' +
+    '<ol style="padding-left:20px;line-height:1.6;font-size:14.5px">' +
+      '<li>No hay una estación midiendo en tu pueblo. El dato sale de un <b>modelo matemático</b> que divide el mundo en cuadrados de unos 11 km.</li>' +
+      '<li>En el trópico las lluvias son <b>chaparrones pequeños</b>: llueve fuerte en una comunidad y 3 km más allá está seco. El modelo no puede ver eso.</li>' +
+      '<li>La temperatura suele acertar bien (1 o 2 grados). <b>La lluvia es lo que más falla.</b></li>' +
+    '</ol>' +
+    '<h3 style="font-size:13px;color:var(--suave);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.8px">Lo que ya mejoré</h3>' +
+    '<ol style="padding-left:20px;line-height:1.6;font-size:14.5px">' +
+      '<li>Ahora Chaski mira los <b>milímetros medidos</b>. Si no está cayendo agua, ya no dice que llueve aunque el modelo lo esperara.</li>' +
+      '<li>Avisa si puede empezar a llover <b>en las próximas 2 horas</b>.</li>' +
+      '<li>Separa <b>"lloviendo"</b> de <b>"probabilidad"</b>, que no es lo mismo.</li>' +
+    '</ol>' +
+    '<p class="nota-ayuda">💡 Para mayor exactitud usa 📡 <b>Mi ubicación (GPS)</b>: así el modelo calcula sobre tu punto y no sobre el pueblo vecino.<br>' +
+    'Para alertas oficiales de ríos y lluvias fuertes en Bolivia, el <b>SENAMHI</b> es la fuente del Estado.</p>' +
+    '<button class="btn-sec" id="m-gps" style="text-align:center">📡 Usar mi ubicación exacta</button>' +
+    '<button class="cerrar" id="m-cerrar">Entendido</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+  $('m-gps').onclick = () => { cerrarModal(); usarGPS(false); };
 }
 
 // ---------- UBICACIÓN DEL CLIMA ----------
@@ -1447,6 +1569,9 @@ function terminar(){
 function cerrarAlarma(){
   clearInterval(bucle); bucle = null; clearTimeout(tHold); clearTimeout(tVoz);
   callar(); pararTonoPersonal();
+  clearTimeout(tAnim);
+  const bb = $('barritas'); if(bb) bb.classList.remove('ver');
+  document.body.classList.remove('hablando');
   if(sonandoAudio){ sonandoAudio.pause(); sonandoAudio = null; }
   if(navigator.vibrate) navigator.vibrate(0);
   $('alarma').classList.add('oculto');
@@ -1653,6 +1778,18 @@ function esVerbo(txt){
 const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
 
 // Arma lo que te dirá la alarma. Cambia la frase en cada repetición para que no canse.
+// Dice la hora como la gente: "las tres y media de la tarde"
+function horaHablada(ms){
+  const d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const parte = h < 12 ? 'de la mañana' : h < 19 ? 'de la tarde' : 'de la noche';
+  let txt = (h12 === 1 ? 'la una' : 'las ' + h12);
+  if(m === 30) txt += ' y media';
+  else if(m === 15) txt += ' y cuarto';
+  else if(m) txt += ' y ' + m;
+  return txt + ' ' + parte;
+}
+
 function fraseAlarma(t, vuelta){
   const n = nombre(), tarea = t.texto.trim(), q = minus(tarea);
   const frases = esVerbo(tarea) ? [
@@ -1668,6 +1805,8 @@ function fraseAlarma(t, vuelta){
     n + ', ya es la hora. ' + tarea + '. ¡Ánimo!'
   ];
   let f = frases[Math.abs(vuelta) % frases.length];
+  // De vez en cuando dice también la hora, para que quede claro
+  if(Math.abs(vuelta) % 3 === 1) f = 'Son ' + horaHablada(t.due) + '. ' + f;
   if(t.nota) f += ' ' + t.nota.charAt(0).toUpperCase() + t.nota.slice(1) + '.';
   const tarde = Math.round((Date.now() - t.due)/60000);
   if(tarde >= 10) f += ' Ya se te pasó por ' + tarde + ' minutos, pero aún estás a tiempo.';
@@ -2146,27 +2285,26 @@ $('a-apagar').onchange = e => { datos.cfg.apagar = e.target.value; guardar(); av
 $('a-vol').onchange = e => { datos.cfg.vol = +e.target.value; guardar(); sonidoAviso(); };
 $('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Listo, '+nombre()+'. Ya puedo hablarte.'); };
 
-// Llena la lista con las voces en español del teléfono
-const PAISES = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', VE:'Venezuela', EC:'Ecuador', '419':'Latinoamérica' };
+// Dibuja las 5 voces para elegir
 async function llenarVoces(){
   await cargarVoces();
-  const voces = vocesEspanol(), sel = $('a-voznombre');
-  if(!voces.length){
-    sel.innerHTML = '<option>Voz por defecto del teléfono</option>';
-    return;
-  }
-  sel.innerHTML = voces.map((v, n) => {
-    const p = ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
-    // Los nombres técnicos de Android (es-us-x-sfb-local) se muestran como "Voz 1"
-    let limpio = v.name.replace(/^(Google|Microsoft)\s+/i,'').replace(/\s*\(.*\)/,'').trim();
-    if(/^[a-z]{2}[-_][a-z]{2}[-_]/i.test(limpio) || !/[ A-ZÁÉÍÓÚÑ]/.test(limpio)) limpio = 'Voz ' + (n+1);
-    return '<option value="'+esc(v.name)+'">'+esc(limpio)+(PAISES[p] ? ' · '+PAISES[p] : '')+'</option>';
-  }).join('');
-  const actualVoz = vozElegida();
-  if(actualVoz) sel.value = actualVoz.name;
+  const hay = vocesEspanol().length;
+  $('voces').innerHTML = PERSONAS.map(p =>
+    '<button data-voz="'+p.id+'" class="'+(p.id === datos.cfg.persona ? 'sel' : '')+'">' +
+      '<big>'+p.emo+'</big><span><b>'+p.nombre+'</b><small>'+p.desc+'</small></span><i>🔊</i>' +
+    '</button>').join('') +
+    (hay ? '' : '<p class="nota-ayuda">⚠️ El teléfono no tiene voces en español. Toca el botón de abajo para instalarlas.</p>');
 }
 llenarVoces();
 try{ speechSynthesis.onvoiceschanged = llenarVoces; }catch(e){}
+
+$('voces').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  datos.cfg.persona = b.dataset.voz; datos.cfg.voz = true;
+  $('a-voz').checked = true; guardar();
+  document.querySelectorAll('#voces button').forEach(x => x.classList.toggle('sel', x === b));
+  vibrar(20); probarVoz();
+};
 
 // Ayuda cuando no se escucha la voz
 function ayudaVoces(){
@@ -2184,7 +2322,7 @@ function ayudaVoces(){
       '<li>Vuelve aquí y toca <b>Escuchar cómo te hablará</b>.</li>' +
     '</ol>' +
     (NATIVO ? '<button class="btn-sec destacado" id="m-instalar" style="text-align:center">⬇️ Abrir el instalador de voces</button>' : '') +
-    '<button class="btn-sec" id="m-probar" style="text-align:center">🗣️ Probar ahora</button>' +
+    '<button class="btn-sec" id="m-probar" style="text-align:center">🗣️ Probar la voz ahora</button>' +
     '<button class="cerrar" id="m-cerrar">Entendido</button>';
   $('modal').classList.remove('oculto');
   $('m-cerrar').onclick = cerrarModal;
@@ -2197,17 +2335,15 @@ function ayudaVoces(){
 }
 $('btn-voces-ayuda').onclick = ayudaVoces;
 $('a-vozvel').value = datos.cfg.vozvel || 1;
-$('a-voztono').value = datos.cfg.voztono || 1.05;
-$('a-voznombre').onchange = e => { datos.cfg.voznombre = e.target.value; guardar(); probarVoz(); };
 $('a-vozvel').onchange = e => { datos.cfg.vozvel = +e.target.value; guardar(); probarVoz(); };
-$('a-voztono').onchange = e => { datos.cfg.voztono = +e.target.value; guardar(); probarVoz(); };
 function probarVoz(){
   if(!datos.cfg.voz){ datos.cfg.voz = true; $('a-voz').checked = true; guardar(); }
+  const p = persona();
   const ejemplo = { texto:'lavar la ropa', nota:'', due:Date.now(), emoji:'🧺' };
-  hablar(fraseAlarma(ejemplo, Math.floor(Math.random()*5)));
-  aviso('🗣️ Si no escuchas nada, sube el volumen de multimedia');
+  hablar('Hola, soy ' + p.nombre + '. ' + fraseAlarma(ejemplo, Math.floor(Math.random()*5)));
+  aviso('🗣️ ' + p.emo + ' ' + p.nombre + ' · si no escuchas, sube el volumen de multimedia');
 }
-$('btn-probar-voz').onclick = probarVoz;
+
 $('a-vibrar').onchange = e => { datos.cfg.vibrar = e.target.checked; guardar(); vibrar(100); };
 $('a-pantalla').onchange = e => { datos.cfg.pantalla = e.target.checked; guardar();
   if(e.target.checked) pantallaEncendida(); else if(candado){ candado.release(); candado = null; } };
