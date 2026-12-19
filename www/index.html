@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="neon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a1a">
+<title>Yossmer · La agenda de Yossmer</title>
+<style>
+  /* ================= COLORES Y TEMAS ================= */
+  :root{
+    --fondo:#0b0a1a; --tarjeta:rgba(255,255,255,.06); --borde:rgba(255,255,255,.10);
+    --texto:#eef0ff; --suave:#9aa0c3; --violeta:#7c5cff; --cian:#22d3ee; --rosa:#ff4fa3;
+    --verde:#4ade80; --rojo:#ff5c7a; --amarillo:#ffd166;
+  }
+  [data-tema=oceano]{--violeta:#3b82f6;--cian:#2dd4bf;--rosa:#38bdf8}
+  [data-tema=atardecer]{--violeta:#f97316;--cian:#facc15;--rosa:#ef4444}
+  [data-tema=selva]{--violeta:#16a34a;--cian:#a3e635;--rosa:#14b8a6}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding-bottom:96px;overflow-x:hidden}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  .oculto{display:none!important}
+
+  /* Fondo animado */
+  .fondo-vivo{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  .fondo-vivo i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.33;animation:flotar 18s ease-in-out infinite alternate;transition:background 1s}
+  .fondo-vivo i:nth-child(1){background:var(--violeta);top:-20vmax;left:-15vmax}
+  .fondo-vivo i:nth-child(2){background:var(--cian);bottom:-25vmax;right:-20vmax;animation-delay:-6s}
+  .fondo-vivo i:nth-child(3){background:var(--rosa);top:40%;left:30%;width:35vmax;height:35vmax;opacity:.16;animation-delay:-12s}
+  @keyframes flotar{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+
+  .contenedor{max-width:520px;margin:0 auto;padding:16px}
+  .vidrio{background:var(--tarjeta);border:1px solid var(--borde);border-radius:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+
+  /* ================= CABECERA ================= */
+  header{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 14px}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:23px;letter-spacing:.3px}
+  .logo span.nombre{background:linear-gradient(90deg,var(--violeta),var(--cian),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo .punto{width:12px;height:12px;border-radius:50%;background:var(--rosa);animation:latido 1.6s infinite}
+  @keyframes latido{0%{box-shadow:0 0 0 0 rgba(255,79,163,.7)}70%{box-shadow:0 0 0 12px rgba(255,79,163,0)}100%{box-shadow:0 0 0 0 rgba(255,79,163,0)}}
+  .nivel{text-align:right;font-size:12px;color:var(--suave)}
+  .nivel b{color:var(--texto);font-size:14px}
+  .barra-xp{width:110px;height:6px;border-radius:9px;background:var(--borde);margin-top:4px;overflow:hidden}
+  .barra-xp div{height:100%;background:linear-gradient(90deg,var(--violeta),var(--cian));transition:width .6s}
+
+  /* ================= CLIMA ================= */
+  .clima{position:relative;overflow:hidden;padding:16px;margin-bottom:12px}
+  .clima .fila1{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+  .clima .icono{font-size:58px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+  .clima .icono.sol{animation:girar 14s linear infinite}
+  .clima .icono.flota{animation:flotar2 3.5s ease-in-out infinite}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  .clima .temp{font-size:42px;font-weight:800;line-height:1}
+  .clima .temp small{font-size:18px;color:var(--suave);font-weight:600}
+  .clima .desc{font-size:14px;color:var(--suave);margin-top:2px}
+  .clima .lugar{font-size:12px;color:var(--cian);font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+  .clima .datos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;position:relative;z-index:1}
+  .clima .datos div{background:rgba(0,0,0,.22);border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;color:var(--suave)}
+  .clima .datos b{display:block;font-size:14px;color:var(--texto)}
+  .clima .horas{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px;position:relative;z-index:1;scrollbar-width:none}
+  .clima .horas::-webkit-scrollbar{display:none}
+  .clima .horas div{flex:none;text-align:center;font-size:11px;color:var(--suave);min-width:46px}
+  .clima .horas b{display:block;font-size:13px;color:var(--texto)}
+  .clima .horas span{font-size:20px;display:block;margin:2px 0}
+  .clima .consejo{position:relative;z-index:1;margin-top:10px;font-size:13.5px;padding:9px 12px;border-radius:12px;background:rgba(255,209,102,.1);color:var(--amarillo)}
+  .clima .pie{position:relative;z-index:1;display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--suave)}
+  .clima .pie button{color:var(--cian);font-size:12px;font-weight:700}
+  .lluvia{position:absolute;inset:0;pointer-events:none;z-index:0}
+  .lluvia i{position:absolute;top:-20px;width:2px;height:16px;border-radius:2px;background:linear-gradient(transparent,rgba(160,210,255,.7));animation:caer linear infinite}
+  @keyframes caer{to{transform:translateY(260px)}}
+  .clima.cargando .icono{animation:latidoSuave 1s infinite}
+  @keyframes latidoSuave{50%{opacity:.4}}
+
+  /* ================= RESUMEN DEL DÍA ================= */
+  .resumen{display:flex;gap:16px;align-items:center;padding:18px}
+  .anillo{position:relative;width:92px;height:92px;flex:none}
+  .anillo svg{transform:rotate(-90deg)}
+  .anillo circle{fill:none;stroke-width:9;stroke-linecap:round}
+  .anillo .pista{stroke:var(--borde)}
+  .anillo .avance{stroke:url(#degradado);transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+  .anillo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:20px}
+  .resumen h2{margin:0 0 4px;font-size:20px}
+  .resumen p{margin:0;color:var(--suave);font-size:14px;line-height:1.35}
+  .racha{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px;border-radius:99px;background:rgba(255,209,102,.12);color:var(--amarillo);font-size:13px;font-weight:700}
+  .acciones{display:flex;gap:8px;margin-top:10px}
+  .acciones button{flex:1;padding:11px 4px;border-radius:14px;background:var(--tarjeta);border:1px solid var(--borde);font-size:13px;font-weight:700;transition:transform .15s}
+  .acciones button:active{transform:scale(.95)}
+
+  /* ================= CREAR TAREA ================= */
+  .crear{margin-top:12px;padding:14px}
+  .crear .titulo{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--suave);text-transform:uppercase;letter-spacing:.8px;margin:0 2px 10px;font-weight:700}
+  .crear .titulo button{color:var(--rojo);text-transform:none;letter-spacing:0;font-size:13px}
+  .fila-entrada{display:flex;gap:8px}
+  .fila-entrada input{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid var(--borde);border-radius:16px;padding:14px;outline:none;font-size:16px}
+  .fila-entrada input:focus,textarea:focus{border-color:var(--violeta)}
+  .mic{width:52px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--rosa),var(--violeta));font-size:22px;position:relative}
+  .mic.escuchando{animation:latido 1s infinite}
+  .mic.escuchando::after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid var(--rosa);animation:onda 1.2s infinite}
+  .vista{min-height:20px;margin:8px 4px 0;font-size:13px;color:var(--cian)}
+  .opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .opciones label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--suave);text-transform:uppercase;letter-spacing:.6px}
+  .opciones input,.opciones select,.opciones textarea{background:rgba(0,0,0,.25);border:1px solid var(--borde);border-radius:12px;padding:10px;font-size:15px;outline:none;color-scheme:dark;text-transform:none;letter-spacing:0;resize:none}
+  .rec{display:flex;gap:8px;margin-top:10px}
+  .btn-rec{flex:1;padding:12px;border-radius:14px;background:rgba(255,92,122,.12);border:1px dashed rgba(255,92,122,.5);font-weight:700;font-size:14px;color:#ffc2cf}
+  .btn-rec.grabando{background:var(--rojo);color:#fff;border-style:solid;animation:latido 1s infinite}
+  .btn-rec.listo{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.5);color:var(--verde)}
+  .mini{width:46px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--borde);font-size:17px}
+  .btn-agregar{width:100%;margin-top:12px;padding:15px;border-radius:16px;font-weight:800;font-size:16px;background:linear-gradient(135deg,var(--violeta),var(--cian));box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s}
+  .btn-agregar:active{transform:scale(.97)}
+  .temblar{animation:temblar .4s}
+  @keyframes temblar{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+  /* ================= SEMANA ================= */
+  .semana{display:flex;gap:8px;overflow-x:auto;margin:18px 0 0;padding:2px 2px 6px;scrollbar-width:none}
+  .semana::-webkit-scrollbar{display:none}
+  .semana .dia{flex:none;width:54px;padding:8px 0;border-radius:16px;background:var(--tarjeta);border:1px solid var(--borde);display:flex;flex-direction:column;align-items:center;gap:2px;transition:.25s}
+  .semana .dia small{font-size:11px;color:var(--suave);text-transform:capitalize}
+  .semana .dia b{font-size:19px}
+  .semana .dia i{font-style:normal;color:var(--cian);font-size:14px;height:12px;line-height:10px;letter-spacing:1px}
+  .semana .dia.sel{background:linear-gradient(160deg,var(--violeta),var(--cian));border-color:transparent;transform:translateY(-3px)}
+  .semana .dia.sel small,.semana .dia.sel i{color:#fff}
+
+  /* ================= PESTAÑAS Y LISTA ================= */
+  .pestanas{display:flex;gap:6px;margin:10px 0;padding:5px;border-radius:16px;background:var(--tarjeta);border:1px solid var(--borde)}
+  .pestanas button{flex:1;padding:10px 4px;border-radius:12px;color:var(--suave);font-weight:700;font-size:14px;transition:.25s}
+  .pestanas button.activa{background:rgba(255,255,255,.12);color:var(--texto)}
+  .pestanas em{font-style:normal;font-size:11px;background:var(--borde);padding:1px 7px;border-radius:9px;margin-left:4px}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:var(--tarjeta);border:1px solid var(--borde)}
+  .card.nuevo{animation:aparecer .55s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes aparecer{from{opacity:0;transform:translateY(20px) scale(.92)}}
+  .card.vencida{border-color:rgba(255,92,122,.5);background:rgba(255,92,122,.08)}
+  .card.hecha{opacity:.55}
+  .card.hecha b{text-decoration:line-through}
+  .card .emo{font-size:26px;width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.07)}
+  .card .info{flex:1;min-width:0;cursor:pointer}
+  .card b{display:block;font-size:15px;overflow-wrap:anywhere}
+  .card span{font-size:12px;color:var(--suave)}
+  .card .nota{display:block;font-size:12px;color:#c9cdf0;margin-top:3px;overflow-wrap:anywhere}
+  .card .falta{display:block;font-style:normal;font-size:12px;color:var(--cian);margin-top:2px}
+  .card.vencida .falta{color:var(--rojo)}
+  .card .acc{display:flex;gap:6px}
+  .card .acc button{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);font-size:16px}
+  .card .acc button[data-a="ok"]{background:rgba(74,222,128,.15);color:var(--verde);font-weight:900}
+  .vacio{text-align:center;color:var(--suave);padding:30px 10px;font-size:14px}
+  .vacio div{font-size:42px;margin-bottom:8px;animation:flotar2 3s ease-in-out infinite}
+  @keyframes flotar2{50%{transform:translateY(-8px)}}
+
+  .flotante{position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;font-size:24px;z-index:10;background:var(--tarjeta);border:1px solid var(--borde);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+
+  /* ================= HOJA DE AJUSTES ================= */
+  .velo{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.3s;z-index:20}
+  .velo.ver{opacity:1;pointer-events:auto}
+  .hoja{position:fixed;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;z-index:21;background:#15132b;border-radius:26px 26px 0 0;padding:10px 18px 34px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.2,1);max-width:560px;margin:0 auto}
+  .hoja.ver{transform:none}
+  .hoja .asa{width:44px;height:5px;border-radius:9px;background:var(--borde);margin:4px auto 12px}
+  .cabeza-hoja{display:flex;justify-content:space-between;align-items:center;font-size:18px;position:sticky;top:-10px;background:#15132b;padding:6px 0;z-index:2}
+  .cabeza-hoja button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px}
+  .hoja h3{margin:20px 0 8px;font-size:13px;color:var(--suave);text-transform:uppercase;letter-spacing:.8px}
+  .ajuste{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--borde);font-size:15px}
+  .ajuste select,.ajuste input[type=range]{max-width:55%}
+  .ajuste select{background:rgba(0,0,0,.3);border:1px solid var(--borde);border-radius:10px;padding:8px;color-scheme:dark}
+  .interruptor{position:relative;width:50px;height:28px;flex:none}
+  .interruptor input{opacity:0;width:0;height:0}
+  .interruptor i{position:absolute;inset:0;border-radius:99px;background:var(--borde);transition:.25s}
+  .interruptor i::before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.25s}
+  .interruptor input:checked+i{background:var(--violeta)}
+  .interruptor input:checked+i::before{transform:translateX(22px)}
+  .btn-sec{width:100%;margin-top:10px;padding:13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--borde);font-weight:700;text-align:left}
+  .btn-sec.destacado{background:linear-gradient(135deg,var(--violeta),var(--rosa));border:0}
+  .nota-ayuda{font-size:12.5px;color:var(--suave);line-height:1.45;margin:8px 0}
+  .temas{display:flex;gap:12px;padding:8px 0}
+  .temas button{width:46px;height:46px;border-radius:50%;border:3px solid transparent;transition:.2s}
+  .temas button.sel{border-color:#fff;transform:scale(1.1)}
+  .estado-mic{font-size:13.5px;line-height:1.8;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25)}
+  .buscador{display:flex;gap:8px;margin-top:8px}
+  .buscador input{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--borde);border-radius:12px;padding:11px;outline:none}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chips button{padding:9px 14px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--borde);font-weight:700;font-size:13px}
+  .chips button.sel{background:var(--violeta);border-color:transparent}
+  .resultados button{display:block;width:100%;text-align:left;padding:10px;border-bottom:1px solid var(--borde);font-size:14px}
+
+  /* ================= VENTANA (modal) ================= */
+  .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(5,4,15,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .modal .caja{width:100%;max-width:440px;max-height:84vh;overflow:auto;background:#17152f;border:1px solid var(--borde);border-radius:24px;padding:20px;animation:entrar .35s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes entrar{from{opacity:0;transform:scale(.85) translateY(20px)}}
+  .modal h2{margin:0 0 8px;font-size:21px}
+  .modal ol{padding-left:20px;line-height:1.55;font-size:14.5px}
+  .modal .alerta{padding:10px 12px;border-radius:12px;background:rgba(255,92,122,.12);color:#ffc2cf;font-size:14px;margin:8px 0}
+  .modal .cerrar{width:100%;margin-top:12px;padding:13px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:800}
+  .logros{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+  .logros div{padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--borde);text-align:center;font-size:12px;color:var(--suave)}
+  .logros div big{display:block;font-size:34px;margin-bottom:4px}
+  .logros div b{display:block;color:var(--texto);font-size:14px}
+  .logros div.bloq big{filter:grayscale(1);opacity:.3}
+  .logros div.ok{border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.08)}
+
+  /* Logro desbloqueado */
+  #logro{position:fixed;inset:0;z-index:85;display:grid;place-items:center;pointer-events:none}
+  #logro .medalla{text-align:center;padding:26px 30px;border-radius:28px;background:radial-gradient(circle at 50% 0,#3b2a7a,#17152f);border:1px solid rgba(255,209,102,.5);box-shadow:0 0 80px rgba(255,209,102,.3);animation:entrar .5s cubic-bezier(.2,1.5,.4,1)}
+  #logro big{display:block;font-size:76px;animation:girarY 1.2s ease-out}
+  @keyframes girarY{from{transform:rotateY(720deg) scale(.2)}}
+  #logro small{color:var(--amarillo);font-weight:800;letter-spacing:1.5px;text-transform:uppercase;font-size:12px}
+  #logro h3{margin:6px 0 2px;font-size:22px}
+  #logro p{margin:0;color:var(--suave)}
+
+  /* ================= ALARMA ================= */
+  #alarma{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#3a1f7a,#0b0a1a 70%);animation:fondoAlarma 2s ease-in-out infinite alternate}
+  @keyframes fondoAlarma{to{filter:hue-rotate(40deg)}}
+  .ondas{position:relative;width:190px;height:190px;display:grid;place-items:center;margin-bottom:6px}
+  .ondas i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--rosa);animation:onda 2.4s infinite;opacity:0}
+  .ondas i:nth-child(2){animation-delay:.8s;border-color:var(--cian)}
+  .ondas i:nth-child(3){animation-delay:1.6s;border-color:var(--violeta)}
+  @keyframes onda{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+  .alarma-emoji{font-size:80px;animation:sacudir .5s infinite;z-index:1}
+  @keyframes sacudir{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg) scale(1.06)}75%{transform:rotate(18deg) scale(1.06)}}
+  #alarma h2{font-size:28px;margin:8px 0 4px;max-width:440px;overflow-wrap:anywhere}
+  #alarma p{color:var(--suave);margin:0 0 6px}
+  #a-nota{color:#d8dbff;font-size:15px;max-width:420px}
+  #a-clima{font-size:14px;color:var(--cian);margin-bottom:18px}
+  .reloj{font-size:52px;font-weight:200;letter-spacing:2px}
+  .a-botones{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px}
+  .ok{position:relative;overflow:hidden;width:100%;padding:18px;border-radius:20px;font-size:19px;font-weight:800;background:linear-gradient(135deg,var(--verde),var(--cian));color:#05201a;box-shadow:0 10px 30px rgba(74,222,128,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+  .ok .relleno{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.55)}
+  .ok.cargando .relleno{width:100%;transition:width 1.6s linear}
+  .ok b{position:relative}
+  .mision{padding:14px;border-radius:20px;background:rgba(0,0,0,.3);border:1px solid var(--borde)}
+  .mision p{margin:0!important;font-size:13px}
+  .mision h3{margin:6px 0 12px;font-size:34px}
+  .mision .opc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mision .opc button{padding:14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:20px;font-weight:800}
+  .a-botones .fila{display:flex;gap:8px}
+  .a-botones .fila button{flex:1;padding:14px 4px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid var(--borde);font-weight:700}
+  #a-cola{margin-top:14px;color:var(--suave)}
+
+  /* ================= MODO RELOJ ================= */
+  #modo-reloj{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000;cursor:pointer;overflow:hidden}
+  #modo-reloj::before{content:"";position:absolute;width:140vmax;height:140vmax;background:conic-gradient(from 0deg,var(--violeta),var(--cian),var(--rosa),var(--violeta));opacity:.12;filter:blur(60px);animation:girar 40s linear infinite}
+  .mr-hora{position:relative;font-size:min(28vw,170px);font-weight:200;line-height:1;letter-spacing:-2px}
+  .mr-hora small{font-size:.25em;color:var(--suave);margin-left:6px;letter-spacing:0}
+  .mr-fecha{position:relative;color:var(--suave);font-size:18px;margin-top:6px}
+  .mr-fecha::first-letter{text-transform:uppercase}
+  .mr-clima{position:relative;font-size:18px;margin-top:14px}
+  .mr-sig{position:relative;margin-top:28px;padding:14px 22px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--borde);font-size:17px;max-width:90vw}
+  .mr-sig em{display:block;font-style:normal;color:var(--cian);font-size:28px;font-weight:700;margin-top:4px}
+  .mr-salir{position:absolute;bottom:26px;color:#555;font-size:13px}
+
+  /* ================= INICIO ================= */
+  #inicio{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:30px;text-align:center;background:var(--fondo)}
+  #inicio .campana{font-size:86px;animation:sacudir 1.2s ease-in-out infinite;transform-origin:50% 10%}
+  #inicio h1{margin:8px 0 0;font-size:46px;letter-spacing:1px;background:linear-gradient(90deg,var(--violeta),var(--cian),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent}
+  #inicio p{color:var(--suave);margin:0 0 18px}
+  .permisos{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
+  .permisos li{padding:8px 12px;border-radius:99px;background:var(--tarjeta);border:1px solid var(--borde);font-size:13px;transition:.3s}
+  .permisos li.si{background:rgba(74,222,128,.15);border-color:rgba(74,222,128,.5);transform:scale(1.06)}
+  .permisos li.no{background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.5)}
+  #btn-entrar{padding:17px 34px;border-radius:99px;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--violeta),var(--rosa));box-shadow:0 10px 34px rgba(255,79,163,.4);animation:latido 1.8s infinite}
+  #inicio small{color:var(--suave);margin-top:16px;max-width:320px;line-height:1.4}
+  #inicio.saliendo{animation:salir .5s forwards}
+  @keyframes salir{to{opacity:0;transform:scale(1.15)}}
+
+  #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,30px);opacity:0;z-index:90;max-width:92vw;padding:12px 18px;border-radius:14px;background:#24213f;border:1px solid var(--borde);font-size:14px;transition:.3s;pointer-events:none;text-align:center}
+  #toast.ver{opacity:1;transform:translate(-50%,0)}
+  #confeti{position:fixed;inset:0;pointer-events:none;z-index:88}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="fondo-vivo"><i></i><i></i><i></i></div>
+
+<!-- ============ PANTALLA DE INICIO: pide los permisos ============ -->
+<div id="inicio">
+  <div class="campana">🔔</div>
+  <h1>Yossmer</h1>
+  <p id="i-hola">Hola, <b>Yossmer</b> 👋<br>Esta es tu agenda personal.<br>Yo me encargo de que no se te olvide nada.</p>
+  <ul class="permisos">
+    <li id="p-sonido">🔊 Sonido</li>
+    <li id="p-notif">🔔 Avisos</li>
+    <li id="p-mic">🎙️ Micrófono</li>
+    <li id="p-ubi">📍 Ubicación</li>
+  </ul>
+  <button id="btn-entrar">¡Empecemos! 🚀</button>
+  <small>Te voy a pedir unos permisos para poder sonar, escucharte y ver el clima. Acepta todos 😉</small>
+</div>
+
+<div class="contenedor">
+  <header>
+    <div class="logo"><span class="punto"></span><span class="nombre">Yossmer</span></div>
+    <div class="nivel">
+      <b id="t-nivel">Nivel 1</b> · <span id="t-xp">0 XP</span>
+      <div class="barra-xp"><div id="barra-xp" style="width:0%"></div></div>
+    </div>
+  </header>
+
+  <!-- ============ CLIMA ============ -->
+  <section class="vidrio clima cargando" id="clima">
+    <div class="lluvia" id="lluvia"></div>
+    <div class="fila1">
+      <div class="icono" id="c-icono">⛅</div>
+      <div>
+        <div class="lugar" id="c-lugar">📍 Ivirgarzama</div>
+        <div class="temp" id="c-temp">--°</div>
+        <div class="desc" id="c-desc">Cargando el clima…</div>
+      </div>
+    </div>
+    <div class="datos" id="c-datos"></div>
+    <div class="horas" id="c-horas"></div>
+    <div class="consejo oculto" id="c-consejo"></div>
+    <div class="pie"><span id="c-act"></span><button id="btn-clima">↻ Actualizar</button></div>
+  </section>
+
+  <!-- ============ RESUMEN ============ -->
+  <section class="vidrio resumen">
+    <div class="anillo">
+      <svg width="92" height="92" viewBox="0 0 92 92">
+        <defs><linearGradient id="degradado"><stop offset="0" style="stop-color:var(--violeta)"/><stop offset="1" style="stop-color:var(--cian)"/></linearGradient></defs>
+        <circle class="pista" cx="46" cy="46" r="38"/>
+        <circle class="avance" id="anillo" cx="46" cy="46" r="38" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+      </svg>
+      <span id="t-porcentaje">0%</span>
+    </div>
+    <div>
+      <h2 id="t-saludo">Hola</h2>
+      <p id="t-frase" style="color:var(--cian);font-size:13px;margin:0 0 4px"></p>
+      <p id="t-siguiente">Agrega tu primera tarea 👇</p>
+      <div class="racha">🔥 <span id="t-racha">0 días seguidos</span></div>
+    </div>
+  </section>
+  <div class="acciones">
+    <button id="btn-leer">🔊 Mi día</button>
+    <button id="btn-reloj">🕰️ Modo reloj</button>
+    <button id="btn-logros">🏆 Logros</button>
+  </div>
+
+  <!-- ============ CREAR / EDITAR TAREA ============ -->
+  <section class="vidrio crear" id="form">
+    <div class="titulo"><span id="f-titulo">Nueva tarea</span><button id="btn-cancelar" class="oculto">✕ Cancelar</button></div>
+    <div class="fila-entrada">
+      <input id="in-texto" placeholder='Ej: "mañana a las 7 ir al gimnasio"' autocomplete="off">
+      <button class="mic" id="btn-mic" title="Dictar por voz">🎙️</button>
+    </div>
+    <div class="vista" id="vista"></div>
+    <div class="opciones">
+      <label>Día<input type="date" id="f-fecha"></label>
+      <label>Hora<input type="time" id="f-hora"></label>
+      <label>Tipo
+        <select id="f-emoji">
+          <option value="⏰">⏰ General</option><option value="📚">📚 Estudio</option>
+          <option value="💪">💪 Ejercicio</option><option value="🍽️">🍽️ Comida</option>
+          <option value="💼">💼 Trabajo</option><option value="💊">💊 Salud</option>
+          <option value="🎂">🎂 Evento</option><option value="💸">💸 Pagos</option>
+          <option value="📞">📞 Llamada</option><option value="🛒">🛒 Compras</option>
+          <option value="🚌">🚌 Viaje</option><option value="🌱">🌱 Campo</option>
+        </select>
+      </label>
+      <label>Aviso previo
+        <select id="f-pre">
+          <option value="0">Solo a la hora</option><option value="5" selected>5 min antes</option>
+          <option value="15">15 min antes</option><option value="60">1 hora antes</option>
+        </select>
+      </label>
+      <label style="grid-column:1/-1">Repetir
+        <select id="f-rep">
+          <option value="no">No se repite</option><option value="dia">Todos los días</option><option value="semana">Cada semana</option>
+        </select>
+      </label>
+      <label style="grid-column:1/-1">Nota (opcional)
+        <textarea id="f-nota" rows="2" placeholder="Detalles, lugar, qué llevar…"></textarea>
+      </label>
+    </div>
+    <!-- Mensaje de voz: funciona SIN internet -->
+    <div class="rec">
+      <button class="btn-rec" id="btn-rec">🔴 Grabar mensaje de voz para la alarma</button>
+      <button class="mini oculto" id="btn-rec-oir" title="Escuchar">▶️</button>
+      <button class="mini oculto" id="btn-rec-borrar" title="Quitar">🗑</button>
+    </div>
+    <button class="btn-agregar" id="btn-agregar">＋ Agendar</button>
+  </section>
+
+  <div class="semana" id="semana"></div>
+  <nav class="pestanas">
+    <button data-p="dia" class="activa"><span id="l-dia">Hoy</span><em id="c-dia">0</em></button>
+    <button data-p="prox">Próximas<em id="c-prox">0</em></button>
+    <button data-p="hechas">Hechas<em id="c-hechas">0</em></button>
+  </nav>
+  <ul id="lista"></ul>
+</div>
+
+<button class="flotante" id="btn-ajustes" title="Ajustes">⚙️</button>
+
+<!-- ============ AJUSTES ============ -->
+<div class="velo" id="velo"></div>
+<div class="hoja" id="hoja">
+  <div class="asa"></div>
+  <div class="cabeza-hoja"><b>⚙️ Ajustes</b><button id="btn-cerrar-hoja" title="Cerrar">✕</button></div>
+  <button class="btn-sec destacado oculto" id="btn-instalar">📲 Instalar Yossmer como app</button>
+
+  <h3>👤 Tu nombre</h3>
+  <div class="buscador"><input id="in-nombre" maxlength="20" placeholder="Tu nombre"><button class="mini" id="btn-nombre">✔</button></div>
+
+  <h3>Micrófono</h3>
+  <div class="estado-mic" id="estado-mic">Revisando…</div>
+  <button class="btn-sec" id="btn-pedir-mic">🎙️ Pedir permiso del micrófono</button>
+  <button class="btn-sec" id="btn-ayuda-mic">❓ El micrófono no funciona</button>
+
+  <h3>Alarma</h3>
+  <div class="ajuste">Tono <select id="a-sonido"></select></div>
+  <div class="ajuste">Para apagarla
+    <select id="a-apagar">
+      <option value="toque">Un toque</option>
+      <option value="mantener">Mantener presionado</option>
+      <option value="suma">Resolver una suma 🧠</option>
+    </select>
+  </div>
+  <div class="ajuste">Volumen <input type="range" id="a-vol" min="0.1" max="1" step="0.05"></div>
+  <div class="ajuste">Decir la tarea en voz alta <label class="interruptor"><input type="checkbox" id="a-voz"><i></i></label></div>
+  <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
+  <div class="ajuste">Mantener pantalla encendida <label class="interruptor"><input type="checkbox" id="a-pantalla"><i></i></label></div>
+  <button class="btn-sec" id="btn-probar">🔊 Probar alarma ahora</button>
+  <button class="btn-sec" id="btn-permiso">🔔 Permitir notificaciones</button>
+
+  <h3>Tema de color</h3>
+  <div class="temas" id="temas">
+    <button data-t="neon" style="background:linear-gradient(135deg,#7c5cff,#22d3ee)" title="Neón"></button>
+    <button data-t="oceano" style="background:linear-gradient(135deg,#3b82f6,#2dd4bf)" title="Océano"></button>
+    <button data-t="atardecer" style="background:linear-gradient(135deg,#f97316,#ef4444)" title="Atardecer"></button>
+    <button data-t="selva" style="background:linear-gradient(135deg,#16a34a,#a3e635)" title="Selva"></button>
+  </div>
+
+  <h3>📍 Lugar del clima</h3>
+  <div class="estado-mic" id="lugar-actual"></div>
+  <button class="btn-sec destacado" id="btn-gps">📡 Usar mi ubicación exacta (GPS)</button>
+  <div class="ajuste">Actualizar con GPS al abrir la app <label class="interruptor"><input type="checkbox" id="a-gps"><i></i></label></div>
+  <div class="chips" id="lugares">
+    <button data-lugar="Cesarzama|-17.0|-65.08">🏡 Cesarzama</button>
+    <button data-lugar="Chimoré|-16.983|-65.133">Chimoré</button>
+    <button data-lugar="Ivirgarzama|-17.033|-64.85">Ivirgarzama</button>
+  </div>
+  <div class="buscador">
+    <input id="in-ciudad" placeholder="Buscar otro lugar…">
+    <button class="mini" id="btn-buscar-ciudad">🔎</button>
+  </div>
+  <div class="resultados" id="resultados"></div>
+  <div class="buscador">
+    <input id="in-coords" placeholder="Pegar coordenadas: -17.0012, -65.0798" inputmode="text">
+    <button class="mini" id="btn-coords">✔</button>
+  </div>
+  <p class="nota-ayuda">💡 Para elegir tu sector exacto: en Google Maps mantén presionado el lugar en el mapa. Arriba aparecen unos números como <i>-17.0012, -65.0798</i>. Cópialos y pégalos aquí.</p>
+
+  <div id="bloque-nativo" class="oculto">
+    <h3>🔋 Para que la alarma nunca falle</h3>
+    <p class="nota-ayuda">✅ Yossmer programa tus alarmas en el teléfono: suenan aunque cierres la app o se apague la pantalla.<br>
+    Algunos teléfonos (Xiaomi, Realme, Oppo, Samsung) las bloquean para ahorrar batería. Haz esto una sola vez:<br>
+    1. <b>Ajustes › Apps › Yossmer › Batería › Sin restricciones</b>.<br>
+    2. Si existe, activa <b>Inicio automático</b>.<br>
+    3. En <b>Notificaciones › Alarmas de Yossmer</b>: sonido activado y "Mostrar en pantalla".</p>
+    <button class="btn-sec" id="btn-prueba-cerrada">⏱️ Probar con la app cerrada (suena en 1 minuto)</button>
+  </div>
+  <div id="bloque-web">
+  <h3>Que suene aunque cierres la app</h3>
+  <p class="nota-ayuda">Yossmer suena mientras está abierta. Como respaldo con la app cerrada, envía tus tareas al calendario del teléfono: el archivo se abre con Google Calendar y guarda las alarmas allí.</p>
+  <button class="btn-sec" id="btn-ics">📅 Enviar tareas al calendario del teléfono</button>
+
+  <h3>Mis datos</h3>
+  <button class="btn-sec" id="btn-exportar">💾 Guardar copia de seguridad</button>
+  <button class="btn-sec" id="btn-importar">📂 Restaurar copia</button>
+  <input type="file" id="in-archivo" accept=".json,application/json" hidden>
+  </div>
+  <button class="btn-sec" id="btn-limpiar">🧹 Borrar tareas hechas</button>
+
+  <h3>Trucos</h3>
+  <p class="nota-ayuda">🎙️ Di, por ejemplo: <i>"pasado mañana a las 4 de la tarde llamar a mamá"</i>, <i>"en 20 minutos sacar la comida"</i> o <i>"todos los días a las 7 tomar agua"</i>. Si entiende la hora, agenda sola.<br>
+  🔴 Graba un mensaje con tu voz: la alarma te lo pondrá a la hora.<br>
+  ✏️ Toca una tarea para editarla. ⚡ Cada tarea cumplida da +10 XP.</p>
+</div>
+
+<!-- ============ ALARMA ============ -->
+<div id="alarma" class="oculto">
+  <div class="reloj" id="a-reloj">00:00</div>
+  <div class="ondas"><i></i><i></i><i></i><div class="alarma-emoji" id="a-emoji">⏰</div></div>
+  <h2 id="a-texto">Tarea</h2>
+  <p id="a-sub">¡Es la hora!</p>
+  <p id="a-nota"></p>
+  <div id="a-clima"></div>
+  <div class="a-botones">
+    <div id="a-mision"></div>
+    <div class="fila">
+      <button data-posponer="5">😴 +5 min</button>
+      <button data-posponer="15">+15 min</button>
+      <button data-posponer="60">+1 hora</button>
+    </div>
+  </div>
+  <small id="a-cola"></small>
+</div>
+
+<!-- ============ MODO RELOJ ============ -->
+<div id="modo-reloj" class="oculto">
+  <div class="mr-hora"><span id="mr-hora">00:00</span><small id="mr-seg">00</small></div>
+  <div class="mr-fecha" id="mr-fecha"></div>
+  <div class="mr-clima" id="mr-clima"></div>
+  <div class="mr-sig" id="mr-sig"></div>
+  <small class="mr-salir">Toca la pantalla para salir</small>
+</div>
+
+<div id="modal" class="modal oculto"><div class="caja" id="modal-caja"></div></div>
+<div id="logro" class="oculto"></div>
+<div id="toast"></div>
+<canvas id="confeti"></canvas>
+
+<script>
+/* =================================================================
+   YOSSMER — Agenda con alarmas
+   Todo se guarda en el propio teléfono. Solo el clima y el dictado
+   usan internet; lo demás funciona sin conexión.
+   ================================================================= */
+const $ = id => document.getElementById(id);
+const CLAVE = 'yossmer_v1';
+const TITULO = document.title;
+const ES_WEB = location.protocol.startsWith('http');
+
+// ¿Estamos dentro de la app de Android (APK)? Entonces usamos las funciones del teléfono.
+const NATIVO = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+function plugin(nombre){
+  if(!NATIVO) return null;
+  return Capacitor.registerPlugin ? Capacitor.registerPlugin(nombre) : (Capacitor.Plugins || {})[nombre];
+}
+const Notis = plugin('LocalNotifications');   // alarmas del sistema
+const Voz   = plugin('SpeechRecognition');    // dictado de Google
+const Geo   = plugin('Geolocation');          // GPS
+
+// ---------- 1. DATOS ----------
+function cargar(){
+  const vacio = {
+    tareas: [],
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'Yossmer',
+           ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
+    stats: { xp:0, racha:0, ultimo:'', dias:{}, total:0, logros:[] }
+  };
+  try{
+    // Si existía la versión anterior (Pulso), se recuperan sus tareas
+    const guardado = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('pulso_v1'));
+    if(guardado && guardado.tareas){
+      const cfg = Object.assign(vacio.cfg, guardado.cfg);
+      // La versión anterior usaba Ivirgarzama por defecto: se cambia a Cesarzama
+      if(cfg.nombre === 'Josme') cfg.nombre = 'Yossmer';   // corrige el nombre de la versión anterior
+      if(cfg.ciudad && cfg.ciudad.nombre === 'Ivirgarzama' && !cfg.ciudad.elegida) cfg.ciudad = vacio.cfg.ciudad;
+      return { tareas: guardado.tareas, cfg, stats: Object.assign(vacio.stats, guardado.stats) };
+    }
+  }catch(e){}
+  return vacio;
+}
+let datos = cargar();
+function guardar(){
+  try{ localStorage.setItem(CLAVE, JSON.stringify(datos)); }catch(e){ aviso('⚠️ No se pudo guardar'); }
+  programarNativo();
+}
+
+// Base de datos pequeña para guardar los audios grabados (no caben en localStorage)
+const BD = {
+  conexion: null,
+  abrir(){
+    if(!this.conexion) this.conexion = new Promise((ok, mal) => {
+      const r = indexedDB.open('yossmer_audios', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('audios');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => mal(r.error);
+    });
+    return this.conexion;
+  },
+  async usar(modo, accion){
+    const db = await this.abrir();
+    return new Promise((ok, mal) => {
+      const tx = db.transaction('audios', modo);
+      const pedido = accion(tx.objectStore('audios'));
+      tx.oncomplete = () => ok(pedido && pedido.result);
+      tx.onerror = () => mal(tx.error);
+    });
+  },
+  poner(id, blob){ return this.usar('readwrite', a => a.put(blob, id)); },
+  tomar(id){ return this.usar('readonly', a => a.get(id)); },
+  borrar(id){ return this.usar('readwrite', a => a.delete(id)).catch(()=>{}); }
+};
+
+// ---------- 2. FECHAS ----------
+const dos = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+dos(d.getMonth()+1)+'-'+dos(d.getDate());
+const hhmm = d => dos(d.getHours())+':'+dos(d.getMinutes());
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+function cuando(ms){
+  const d = new Date(ms), hoy = new Date(), man = new Date();
+  man.setDate(hoy.getDate()+1);
+  if(ymd(d)===ymd(hoy)) return 'Hoy '+hhmm(d);
+  if(ymd(d)===ymd(man)) return 'Mañana '+hhmm(d);
+  return DIAS[d.getDay()]+' '+d.getDate()+' '+MESES[d.getMonth()]+' '+hhmm(d);
+}
+function falta(ms){
+  let dif = Math.round((ms - Date.now())/60000);
+  const pasado = dif < 0; dif = Math.abs(dif);
+  if(dif===0) return '¡ahora!';
+  const d = Math.floor(dif/1440), h = Math.floor(dif%1440/60), m = dif%60;
+  const txt = (d ? d+' d '+(h? h+' h':'') : h ? h+' h '+(m? m+' min':'') : m+' min').trim();
+  return pasado ? 'hace '+txt : 'en '+txt;
+}
+
+//#PARSER-INICIO
+// ---------- 3. ENTENDER FRASES EN ESPAÑOL ----------
+function parsear(entrada, base = new Date()){
+  let t = ' ' + entrada.replace(/\s+/g,' ') + ' ';
+  t = t.replace(/\ba\.\s?m\./gi,'am').replace(/\bp\.\s?m\./gi,'pm');
+  let dia = null, h = null, mi = 0, sinMarca = false, esSemana = false, exacto = null, repetir = 'no', m;
+  const quitar = (mt) => { t = t.slice(0, mt.index) + ' ' + t.slice(mt.index + mt[0].length); };
+  const inicioDia = (d) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+  const sumarDias = (n) => { const x = inicioDia(base); x.setDate(x.getDate()+n); return x; };
+
+  // a) Repeticiones
+  if((m = t.match(/\b(todos los d[ií]as|cada d[ií]a|diariamente|diario)\b/i))){ repetir='dia'; quitar(m); }
+  else if((m = t.match(/\b(todas las semanas|cada semana|semanalmente|semanal)\b/i))){ repetir='semana'; quitar(m); }
+
+  // b) "en 10 minutos", "en media hora"
+  if((m = t.match(/\ben (\d+|un|una|media) ?(minutos?|mins?|horas?|hrs?|h)\b/i))){
+    const p = m[1].toLowerCase();
+    const n = p==='media' ? 0.5 : (p==='un'||p==='una') ? 1 : +p;
+    exacto = new Date(base.getTime() + (/^h/i.test(m[2]) ? n*60 : n)*60000);
+    exacto.setSeconds(0,0);
+    quitar(m);
+  }
+  // c) "pasado mañana"
+  if((m = t.match(/\bpasado ma[ñn]ana\b/i))){ dia = sumarDias(2); quitar(m); }
+
+  // d) La hora
+  if(!exacto){
+    const re = /\b(a\s+las?\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?(?![a-zñ])(?:\s+(?:de|en|por)\s+la\s+(ma[ñn]ana|tarde|noche|madrugada))?/gi;
+    for(const x of t.matchAll(re)){
+      const pref = x[1], mins = x[3], ampm = (x[4]||'').toLowerCase(), per = (x[5]||'').toLowerCase();
+      if(!(pref || mins || ampm || per)) continue;
+      let hh = +x[2]; const mm = mins ? +mins : 0;
+      if(hh > 23 || mm > 59) continue;
+      if(ampm==='pm' || per==='tarde' || per==='noche'){ if(hh < 12) hh += 12; if(per==='noche' && hh===12) hh = 0; }
+      else if(ampm==='am' || per==='madrugada' || per.startsWith('ma')){ if(hh === 12) hh = 0; }
+      else if(hh >= 1 && hh <= 6){ hh += 12; }
+      else if(hh < 12){ sinMarca = true; }
+      h = hh; mi = mm; quitar(x);
+      break;
+    }
+    if(h === null && (m = t.match(/\b(?:por|en|de) la (ma[ñn]ana|tarde|noche)\b/i))){
+      const p = m[1].toLowerCase();
+      h = p.startsWith('ma') ? 9 : p==='tarde' ? 15 : 20; quitar(m);
+    }
+  }
+  // e) El día
+  if(!dia && (m = t.match(/\bma[ñn]ana\b/i))){ dia = sumarDias(1); quitar(m); }
+  if(!dia && (m = t.match(/\bhoy\b/i))){ dia = sumarDias(0); quitar(m); }
+  if(!dia && (m = t.match(/\b(?:el\s+|este\s+|pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/i))){
+    const nombres = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+    const limpio = m[1].toLowerCase().replace('é','e').replace('á','a');
+    const dif = (nombres.indexOf(limpio) - base.getDay() + 7) % 7;
+    dia = sumarDias(dif); esSemana = (dif === 0); quitar(m);
+  }
+  if(!dia && (m = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))){
+    let anio = m[3] ? +m[3] : base.getFullYear(); if(anio < 100) anio += 2000;
+    dia = new Date(anio, +m[2]-1, +m[1]);
+    if(!m[3] && dia < inicioDia(base)) dia.setFullYear(anio+1);
+    quitar(m);
+  }
+  // f) Juntar día + hora
+  let fecha = null, hora = null;
+  if(exacto){ fecha = ymd(exacto); hora = hhmm(exacto); }
+  else if(h !== null){
+    const conHora = (d, hh) => { const x = new Date(d); x.setHours(hh, mi, 0, 0); return x; };
+    let d;
+    if(!dia){
+      d = conHora(base, h);
+      if(d <= base && sinMarca && conHora(base, h+12) > base) d = conHora(base, h+12);
+      if(d <= base) d.setDate(d.getDate()+1);
+    } else {
+      d = conHora(dia, h);
+      if(esSemana && d <= base) d.setDate(d.getDate()+7);
+    }
+    fecha = ymd(d); hora = hhmm(d);
+  } else if(dia){ fecha = ymd(dia); }
+  // g) Limpiar el texto
+  let texto = t.replace(/\b(recu[eé]rdame|recordarme|recordatorio|recuerda|av[ií]same)\b/gi,' ').replace(/\s+/g,' ').trim();
+  for(let i=0;i<4;i++){ texto = texto.replace(/^(que|para|de|a|y|por|en|el)\s+/i,'').replace(/\s+(que|para|de|a|y|por|en|el|la|las|los|al)$/i,'').trim(); }
+  if(/^(que|para|de|a|y|por|en|el)$/i.test(texto)) texto = '';
+  texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+  return { texto, fecha, hora, repetir };
+}
+//#PARSER-FIN
+
+function adivinarEmoji(txt){
+  const reglas = [
+    ['📚',/estudi|clase|tarea|examen|leer|repasar|curso|universidad|practicar|programar/i],
+    ['💪',/gim|gym|correr|ejercicio|entren|caminar|f[uú]tbol|nadar|yoga/i],
+    ['🍽️',/comer|comida|almuerzo|cena|desayun|cocinar/i],
+    ['💼',/reuni|trabajo|oficina|jefe|proyecto|entrega|cliente/i],
+    ['💊',/pastilla|medicina|m[eé]dico|doctor|cita|agua|vitamina/i],
+    ['🎂',/cumple|fiesta|aniversario|boda|evento/i],
+    ['💸',/pagar|pago|banco|factura|luz|internet|alquiler|deuda/i],
+    ['📞',/llamar|llamada|escribir a|mensaje/i],
+    ['🛒',/comprar|compras|mercado|feria/i],
+    ['🚌',/viaj|bus|trufi|flota|terminal|salir a/i],
+    ['🌱',/chaco|cosech|plant|regar|fumig|banano|pi[ñn]a|campo/i]
+  ];
+  const r = reglas.find(([,re]) => re.test(txt));
+  return r ? r[0] : '⏰';
+}
+
+// ---------- 4. SONIDOS (creados por el navegador) ----------
+let ctx = null, volExtra = 1;
+function audio(){
+  if(!ctx){ const A = window.AudioContext || window.webkitAudioContext; if(A) ctx = new A(); }
+  if(ctx && ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function nota(freq, inicio, dur, tipo='sine', vol=0.3, hasta=null){
+  const c = audio(); if(!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  const t0 = c.currentTime + inicio;
+  o.type = tipo; o.frequency.setValueAtTime(freq, t0);
+  if(hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0+dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol*datos.cfg.vol*volExtra, 0.0002), t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+const SONIDOS = {
+  campana:    { nombre:'🔔 Campana', tocar(){ [880,1108,1318,1760,1318,1760].forEach((f,i)=>nota(f,i*0.2,1.3,'sine',0.35)); } },
+  despertador:{ nombre:'⏰ Despertador clásico', tocar(){ for(let r=0;r<2;r++) for(let i=0;i<4;i++) nota(1250,r*1.2+i*0.18,0.1,'square',0.18); } },
+  marimba:    { nombre:'🪘 Marimba', tocar(){ [523,659,784,659,880,784,1047].forEach((f,i)=>{ nota(f,i*0.16,0.5,'sine',0.35); nota(f*4,i*0.16,0.08,'sine',0.08); }); } },
+  radar:      { nombre:'📡 Radar', tocar(){ for(let i=0;i<3;i++) nota(500,i*0.9,0.7,'sine',0.4,1400); } },
+  arcade:     { nombre:'👾 Arcade', tocar(){ [523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>nota(f,i*0.11,0.14,'square',0.15)); } },
+  galaxia:    { nombre:'🌌 Galaxia', tocar(){ [[392,0],[523,.35],[659,.7],[784,1.05],[1047,1.4]].forEach(([f,t])=>{ nota(f,t,1.6,'triangle',0.3); nota(f*2,t,1.2,'sine',0.08); }); } },
+  pajaros:    { nombre:'🐦 Pájaros de la selva', tocar(){ for(let i=0;i<6;i++){ const b=2000+Math.random()*1500; nota(b,i*0.28,0.12,'sine',0.25,b*1.5); nota(b*1.2,i*0.28+0.13,0.1,'sine',0.2,b*0.9); } } },
+  suave:      { nombre:'🌿 Suave', tocar(){ [523,659,784].forEach((f,i)=>nota(f,i*0.3,1.8,'triangle',0.25)); } },
+  sirena:     { nombre:'🚨 Sirena (urgente)', tocar(){ for(let i=0;i<3;i++){ nota(700,i,0.5,'sawtooth',0.15,1300); nota(1300,i+0.5,0.5,'sawtooth',0.15,700); } } }
+};
+const sonidoLogro = () => [784,988,1175,1568].forEach((f,i)=>nota(f,i*0.09,0.35,'sine',0.3));
+const sonidoAviso = () => { nota(988,0,0.25,'sine',0.3); nota(1319,0.18,0.5,'sine',0.3); };
+const sonidoFanfarria = () => [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64],[1319,.8]].forEach(([f,t])=>{ nota(f,t,0.45,'triangle',0.3); nota(f/2,t,0.45,'sine',0.15); });
+const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
+
+function hablar(txt){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'es-ES'; u.volume = datos.cfg.vol;
+    const voces = speechSynthesis.getVoices();
+    const voz = voces.find(v => /es[-_](BO|419|MX|US|AR|CO|PE)/i.test(v.lang)) || voces.find(v => (v.lang||'').toLowerCase().startsWith('es'));
+    if(voz) u.voice = voz;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function vibrar(patron){ if(datos.cfg.vibrar && navigator.vibrate) navigator.vibrate(patron); }
+
+// Notificación del sistema. En Android Chrome solo funciona con service worker (versión web).
+async function notificar(titulo, cuerpo){
+  try{
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg){ await reg.showNotification(titulo, { body:cuerpo, icon:'icono-192.png', badge:'icono-192.png', vibrate:[400,150,400], requireInteraction:true, tag:'y'+Date.now() }); return; }
+    new Notification(titulo, { body:cuerpo, requireInteraction:true });
+  }catch(e){}
+}
+
+let candado = null;
+async function pantallaEncendida(){
+  try{
+    if(datos.cfg.pantalla && 'wakeLock' in navigator && !candado){
+      candado = await navigator.wakeLock.request('screen');
+      candado.addEventListener('release', () => candado = null);
+    }
+  }catch(e){}
+}
+
+// ---------- 5. MICRÓFONO ----------
+// Pide el permiso directamente. Devuelve 'ok' o el nombre del problema.
+async function pedirMicrofono(){
+  if(NATIVO){
+    try{ const r = await Voz.requestPermissions(); return r.speechRecognition === 'granted' ? 'ok' : 'NotAllowedError'; }
+    catch(e){ return 'NotAllowedError'; }
+  }
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'inseguro';
+  try{
+    const flujo = await navigator.mediaDevices.getUserMedia({ audio:true });
+    flujo.getTracks().forEach(t => t.stop());
+    return 'ok';
+  }catch(e){ return e.name || 'error'; }
+}
+async function permisoMic(){
+  if(NATIVO){ try{ return (await Voz.checkPermissions()).speechRecognition; }catch(e){ return 'desconocido'; } }
+  try{ return (await navigator.permissions.query({ name:'microphone' })).state; }catch(e){ return 'desconocido'; }
+}
+async function pintarEstadoMic(){
+  const p = await permisoMic();
+  const lineas = [
+    'Permiso: ' + ({granted:'✅ permitido', denied:'❌ bloqueado', prompt:'❔ aún no se pidió'}[p] || '❔ no se puede saber'),
+    'Dictado (voz a texto): ' + (NATIVO || Reconocer ? '✅ disponible' : '❌ este navegador no lo tiene'),
+    'Internet: ' + (navigator.onLine ? '🌐 conectado' : '📴 sin conexión (el dictado no funcionará)'),
+    'Grabar mensajes: ' + (window.MediaRecorder && window.isSecureContext ? '✅ disponible sin internet' : '❌ no disponible así')
+  ];
+  if(NATIVO) lineas.unshift('📱 App instalada');
+  if(!window.isSecureContext) lineas.push('⚠️ Abriste Yossmer de una forma que bloquea el micrófono');
+  $('estado-mic').innerHTML = lineas.join('<br>');
+  return p;
+}
+// Ventana con la explicación según el problema
+function ayudaMic(motivo){
+  const causas = {
+    inseguro: 'El navegador bloquea el micrófono cuando la app se abre así (' + location.protocol.replace(':','') + '). Ábrela con <b>Chrome</b>, o usa la versión web instalable.',
+    NotAllowedError: 'El permiso del micrófono está <b>bloqueado</b>. Actívalo con los pasos de abajo.',
+    'not-allowed': 'El permiso del micrófono está <b>bloqueado</b>. Actívalo con los pasos de abajo.',
+    'service-not-allowed': 'El teléfono no deja usar el dictado de Google aquí. Prueba los pasos de abajo o graba un mensaje 🔴.',
+    network: 'El dictado (convertir tu voz en texto) usa el servicio de Google y <b>necesita internet</b>. Sin conexión, graba un mensaje de voz 🔴 o usa el micrófono del teclado.',
+    NotFoundError: 'No se encontró ningún micrófono en este teléfono.',
+    'audio-capture': 'No se pudo usar el micrófono. Cierra otras apps que lo estén usando (llamadas, grabadora) y vuelve a intentar.',
+    NotReadableError: 'Otra app está usando el micrófono. Ciérrala y vuelve a intentar.',
+    'no-soportado': 'Este navegador no tiene dictado por voz. Ábrelo con <b>Chrome</b>, o usa el 🎤 de tu teclado.'
+  };
+  $('modal-caja').innerHTML =
+    '<h2>🎙️ Arreglar el micrófono</h2>' +
+    (causas[motivo] ? '<div class="alerta">'+causas[motivo]+'</div>' : '') +
+    (NATIVO ? '<ol><li>Abre <b>Ajustes del teléfono › Apps › Yossmer › Permisos › Micrófono</b> y elige <b>Permitir</b>.</li>' +
+      '<li>El dictado usa la app de <b>Google</b>: revisa que esté instalada y actualizada.</li>' +
+      '<li>Sin internet, descarga el idioma español en <b>Ajustes › Google › Voz › Reconocimiento sin conexión</b>, o usa <b>🔴 Grabar mensaje de voz</b>.</li></ol>' :
+    '<ol>' +
+      '<li>Abre Yossmer con <b>Chrome</b> (no desde el visor de WhatsApp ni de Archivos).</li>' +
+      '<li>En Chrome toca <b>⋮ › Configuración › Configuración de sitios › Micrófono</b> y quita el bloqueo.</li>' +
+      '<li>En el teléfono: <b>Ajustes › Aplicaciones › Chrome › Permisos › Micrófono › Permitir</b>.</li>' +
+      '<li>El dictado necesita <b>internet</b>. Sin internet usa <b>🔴 Grabar mensaje de voz</b>.</li>' +
+      '<li>Plan B que siempre funciona: toca la caja de texto y usa el <b>🎤 del teclado</b>. Yossmer entiende la frase igual.</li>' +
+    '</ol>') +
+    '<button class="btn-sec destacado" id="m-reintentar" style="text-align:center">🎙️ Pedir permiso otra vez</button>' +
+    '<button class="cerrar" id="m-cerrar">Entendido</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+  $('m-reintentar').onclick = async () => {
+    const r = await pedirMicrofono();
+    pintarEstadoMic();
+    if(r === 'ok'){ aviso('✅ Micrófono permitido'); cerrarModal(); }
+    else aviso('❌ Sigue bloqueado: usa los pasos 2 y 3');
+  };
+}
+function cerrarModal(){ $('modal').classList.add('oculto'); }
+$('modal').onclick = e => { if(e.target.id === 'modal') cerrarModal(); };
+
+// ---------- 6. DICTADO (voz → texto) ----------
+const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+let oyente = null;
+async function dictar(){
+  audio();
+  if(NATIVO) return dictarNativo();
+  if(oyente){ oyente.stop(); return; }
+  if(!Reconocer){ ayudaMic('no-soportado'); return; }
+  if(!navigator.onLine){ ayudaMic('network'); return; }
+  const permiso = await pedirMicrofono();           // pide el permiso directamente
+  if(permiso !== 'ok' && permiso !== 'inseguro'){ ayudaMic(permiso); return; }
+
+  oyente = new Reconocer();
+  oyente.lang = 'es-BO'; oyente.interimResults = true; oyente.continuous = false; oyente.maxAlternatives = 1;
+  let final = '', fallo = false;
+  oyente.onresult = e => {
+    final = Array.from(e.results).map(r => r[0].transcript).join('');
+    $('in-texto').value = final; alEscribir();
+  };
+  oyente.onerror = e => {
+    fallo = true;
+    if(e.error === 'no-speech') aviso('🤫 No escuché nada, toca 🎙️ y habla');
+    else if(e.error !== 'aborted') ayudaMic(e.error);
+  };
+  oyente.onend = () => {
+    $('btn-mic').classList.remove('escuchando'); oyente = null;
+    if(fallo || !final.trim()) return;
+    if(parsear(final).hora) agregar(true);
+    else aviso('🕐 Entendí la tarea, ahora dime o elige la hora');
+  };
+  try{
+    oyente.start();
+    $('btn-mic').classList.add('escuchando');
+    aviso('🎙️ Te escucho… habla ahora');
+  }catch(e){ oyente = null; ayudaMic('service-not-allowed'); }
+}
+
+// Dictado dentro de la app: abre la ventana de voz de Google
+let dictando = false;
+async function dictarNativo(){
+  if(dictando) return;
+  try{
+    const disp = await Voz.available();
+    if(!disp.available){ aviso('🎙️ Falta la app de Google para dictar. Usa el 🎤 del teclado'); return; }
+    if((await pedirMicrofono()) !== 'ok'){ ayudaMic('NotAllowedError'); return; }
+    dictando = true; $('btn-mic').classList.add('escuchando');
+    const r = await Voz.start({ language:'es-BO', maxResults:1, prompt:'Dime tu tarea y la hora…', popup:true, partialResults:false });
+    const txt = r && r.matches && r.matches[0];
+    if(txt){
+      $('in-texto').value = txt; alEscribir();
+      if(parsear(txt).hora) agregar(true);
+      else aviso('🕐 Entendí la tarea, ahora dime o elige la hora');
+    }
+  }catch(e){
+    const m = String((e && e.message) || e);
+    if(/match|speech|cancel/i.test(m)) aviso('🤫 No te escuché, toca 🎙️ y habla otra vez');
+    else ayudaMic('service-not-allowed');
+  }
+  dictando = false; $('btn-mic').classList.remove('escuchando');
+}
+
+// ---------- 7. GRABAR MENSAJE DE VOZ (sin internet) ----------
+let grabadora = null, audioNuevo = null, audioQuitar = false, tGrab = null, segGrab = 0, sonandoAudio = null;
+async function grabar(){
+  audio();
+  if(grabadora){ grabadora.stop(); return; }
+  if(!window.MediaRecorder || !window.isSecureContext || !navigator.mediaDevices){ ayudaMic('inseguro'); return; }
+  let flujo;
+  try{ flujo = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  catch(e){ ayudaMic(e.name); return; }
+  const trozos = [];
+  grabadora = new MediaRecorder(flujo);
+  grabadora.ondataavailable = e => { if(e.data.size) trozos.push(e.data); };
+  grabadora.onstop = () => {
+    flujo.getTracks().forEach(t => t.stop());
+    clearInterval(tGrab); grabadora = null;
+    if(trozos.length){ audioNuevo = new Blob(trozos, { type: trozos[0].type || 'audio/webm' }); audioQuitar = false; sonidoAviso(); }
+    pintarGrabacion();
+  };
+  grabadora.start(); segGrab = 0; vibrar(40);
+  tGrab = setInterval(() => { segGrab++; pintarGrabacion(); if(segGrab >= 20 && grabadora) grabadora.stop(); }, 1000);
+  pintarGrabacion();
+}
+function tieneAudioForm(){
+  if(audioNuevo) return true;
+  const t = editandoId && datos.tareas.find(x => x.id === editandoId);
+  return !!(t && t.audio && !audioQuitar);
+}
+function pintarGrabacion(){
+  const b = $('btn-rec');
+  b.classList.remove('grabando','listo');
+  if(grabadora){ b.classList.add('grabando'); b.textContent = '⏹ Detener grabación (0:'+dos(segGrab)+' / 0:20)'; }
+  else if(tieneAudioForm()){ b.classList.add('listo'); b.textContent = '🎧 Mensaje de voz listo · regrabar'; }
+  else b.textContent = '🔴 Grabar mensaje de voz para la alarma';
+  $('btn-rec-oir').classList.toggle('oculto', !tieneAudioForm() || !!grabadora);
+  $('btn-rec-borrar').classList.toggle('oculto', !tieneAudioForm() || !!grabadora);
+}
+function reproducir(blob){
+  if(sonandoAudio){ sonandoAudio.pause(); }
+  sonandoAudio = new Audio(URL.createObjectURL(blob));
+  sonandoAudio.volume = datos.cfg.vol;
+  sonandoAudio.play().catch(()=>{});
+}
+async function oirForm(){
+  if(audioNuevo) return reproducir(audioNuevo);
+  const b = await BD.tomar(editandoId).catch(()=>null);
+  if(b) reproducir(b);
+}
+
+// ---------- 8. CLIMA (Open-Meteo, gratis y sin clave) ----------
+const CLIMA_CODIGOS = {
+  0:['Despejado','☀️','🌙'], 1:['Mayormente despejado','🌤️','🌙'], 2:['Parcialmente nublado','⛅','☁️'], 3:['Nublado','☁️','☁️'],
+  45:['Niebla','🌫️','🌫️'], 48:['Niebla con escarcha','🌫️','🌫️'],
+  51:['Llovizna ligera','🌦️','🌧️'], 53:['Llovizna','🌦️','🌧️'], 55:['Llovizna fuerte','🌧️','🌧️'],
+  56:['Llovizna helada','🌧️','🌧️'], 57:['Llovizna helada','🌧️','🌧️'],
+  61:['Lluvia ligera','🌦️','🌧️'], 63:['Lluvia','🌧️','🌧️'], 65:['Lluvia fuerte','🌧️','🌧️'],
+  66:['Lluvia helada','🌧️','🌧️'], 67:['Lluvia helada','🌧️','🌧️'],
+  71:['Nieve ligera','🌨️','🌨️'], 73:['Nieve','🌨️','🌨️'], 75:['Nieve fuerte','❄️','❄️'], 77:['Granizo fino','🌨️','🌨️'],
+  80:['Chubascos','🌦️','🌧️'], 81:['Chubascos fuertes','🌧️','🌧️'], 82:['Aguacero','⛈️','⛈️'],
+  85:['Chubascos de nieve','🌨️','🌨️'], 86:['Chubascos de nieve','🌨️','🌨️'],
+  95:['Tormenta eléctrica','⛈️','⛈️'], 96:['Tormenta con granizo','⛈️','⛈️'], 99:['Tormenta con granizo','⛈️','⛈️']
+};
+const infoClima = (codigo, esDia=1) => { const c = CLIMA_CODIGOS[codigo] || ['—','🌡️','🌡️']; return { texto:c[0], icono: esDia ? c[1] : c[2] }; };
+const esLluvia = c => (c>=51 && c<=67) || (c>=80 && c<=82) || c>=95;
+let clima = null;
+try{ clima = JSON.parse(localStorage.getItem('yossmer_clima')); }catch(e){}
+
+async function cargarClima(forzar=false){
+  const c = datos.cfg.ciudad;
+  if(!forzar && clima && clima.lugar === c.nombre && Date.now() - clima.hora < 30*60000){ pintarClima(); return; }
+  $('clima').classList.add('cargando');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation'+
+    '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset'+
+    '&timezone=auto&forecast_days=3';
+  try{
+    const r = await fetch(url);
+    if(!r.ok) throw new Error(r.status);
+    clima = { lugar:c.nombre, hora:Date.now(), d: await r.json() };
+    localStorage.setItem('yossmer_clima', JSON.stringify(clima));
+  }catch(e){
+    if(!clima) { $('c-desc').textContent = '📴 Sin internet. Conéctate para ver el clima'; $('clima').classList.remove('cargando'); $('c-icono').textContent='📡'; return; }
+    aviso('📴 Sin internet: muestro el último clima guardado');
+  }
+  pintarClima();
+}
+
+// Clima esperado en una hora exacta (para las tareas)
+function climaEn(ms){
+  if(!clima || !clima.d.hourly) return null;
+  const h = clima.d.hourly, d = new Date(ms);
+  const clave = ymd(d)+'T'+dos(d.getHours())+':00';
+  const i = h.time.indexOf(clave);
+  if(i < 0) return null;
+  return { temp: Math.round(h.temperature_2m[i]), lluvia: h.precipitation_probability[i], ...infoClima(h.weather_code[i], h.is_day[i]) };
+}
+
+function pintarClima(){
+  if(!clima) return;
+  const d = clima.d, act = d.current, dia = d.daily;
+  const info = infoClima(act.weather_code, act.is_day);
+  $('clima').classList.remove('cargando');
+  $('c-lugar').textContent = '📍 ' + clima.lugar;
+  $('c-icono').textContent = info.icono;
+  $('c-icono').className = 'icono ' + (act.weather_code === 0 && act.is_day ? 'sol' : 'flota');
+  $('c-temp').innerHTML = Math.round(act.temperature_2m) + '° <small>sensación ' + Math.round(act.apparent_temperature) + '°</small>';
+  $('c-desc').textContent = info.texto + ' · máx ' + Math.round(dia.temperature_2m_max[0]) + '° / mín ' + Math.round(dia.temperature_2m_min[0]) + '°';
+  $('c-datos').innerHTML =
+    '<div>Lluvia<b>☔ '+(dia.precipitation_probability_max[0] ?? '-')+'%</b></div>'+
+    '<div>Humedad<b>💧 '+act.relative_humidity_2m+'%</b></div>'+
+    '<div>Viento<b>🍃 '+Math.round(act.wind_speed_10m)+'</b></div>'+
+    '<div>UV<b>🔆 '+Math.round(dia.uv_index_max[0] ?? 0)+'</b></div>';
+
+  // Próximas 12 horas
+  const h = d.hourly, ahora = new Date();
+  const inicio = h.time.indexOf(ymd(ahora)+'T'+dos(ahora.getHours())+':00');
+  let horas = '';
+  if(inicio >= 0) for(let i = inicio; i < Math.min(inicio+12, h.time.length); i++){
+    const ic = infoClima(h.weather_code[i], h.is_day[i]).icono;
+    horas += '<div>'+(i===inicio ? 'Ahora' : h.time[i].slice(11,13)+'h')+'<span>'+ic+'</span><b>'+Math.round(h.temperature_2m[i])+'°</b>'+
+             (h.precipitation_probability[i] >= 30 ? '<small style="color:#7dd3fc">'+h.precipitation_probability[i]+'%</small>' : '')+'</div>';
+  }
+  $('c-horas').innerHTML = horas;
+
+  // Consejo inteligente
+  const consejos = [];
+  if(dia.precipitation_probability_max[0] >= 50) consejos.push('☔ Hoy puede llover: lleva paraguas o poncho');
+  if(dia.temperature_2m_max[0] >= 32) consejos.push('🥵 Calor fuerte: toma mucha agua');
+  if(dia.uv_index_max[0] >= 9) consejos.push('🧴 Sol muy fuerte: usa gorra y bloqueador');
+  if(act.weather_code >= 95) consejos.push('⚡ Tormenta: evita estar bajo árboles');
+  if(dia.temperature_2m_min[0] <= 15) consejos.push('🧥 Puede hacer frío (surazo): lleva chamarra');
+  $('c-consejo').textContent = consejos.join(' · ');
+  $('c-consejo').classList.toggle('oculto', !consejos.length);
+
+  // Animación de lluvia dentro de la tarjeta
+  $('lluvia').innerHTML = esLluvia(act.weather_code)
+    ? Array.from({length:28}, () => '<i style="left:'+(Math.random()*100)+'%;animation-duration:'+(0.6+Math.random()*0.6)+'s;animation-delay:-'+Math.random()+'s"></i>').join('')
+    : '';
+  const minutos = Math.round((Date.now() - clima.hora)/60000);
+  $('c-act').textContent = minutos < 1 ? 'Actualizado ahora' : 'Actualizado hace ' + (minutos < 60 ? minutos+' min' : Math.round(minutos/60)+' h');
+  render();
+}
+
+async function buscarCiudad(){
+  const q = $('in-ciudad').value.trim(); if(!q) return;
+  $('resultados').innerHTML = '<p class="nota-ayuda">Buscando…</p>';
+  try{
+    const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&name='+encodeURIComponent(q))).json();
+    if(!r.results || !r.results.length){ $('resultados').innerHTML = '<p class="nota-ayuda">No encontré ese lugar. Usa el GPS 📡 o pega las coordenadas de Google Maps 👇</p>'; return; }
+    $('resultados').innerHTML = r.results.map((c,i) => '<button data-i="'+i+'">📍 '+esc(c.name)+' <span style="color:var(--suave)">· '+esc([c.admin1,c.country].filter(Boolean).join(', '))+'</span></button>').join('');
+    $('resultados').onclick = e => {
+      const b = e.target.closest('button'); if(!b) return;
+      const c = r.results[+b.dataset.i];
+      elegirCiudad({ nombre:c.name, lat:c.latitude, lon:c.longitude });
+    };
+  }catch(e){ $('resultados').innerHTML = '<p class="nota-ayuda">📴 Necesitas internet para buscar</p>'; }
+}
+function elegirCiudad(c){
+  c.elegida = true;
+  datos.cfg.ciudad = c; guardar(); pintarLugar();
+  $('resultados').innerHTML = ''; $('in-ciudad').value = '';
+  abrirHoja(false); aviso('📍 Clima de ' + c.nombre);
+  cargarClima(true);
+}
+
+// ---------- ALARMAS DEL SISTEMA (solo en la app instalada) ----------
+// Se programan en Android, así suenan aunque Yossmer esté cerrada.
+const CANAL = 'alarmas_yossmer_v1';
+let nativoListo = false, tProgramar = null;
+
+async function prepararNativo(){
+  if(!NATIVO || nativoListo) return;
+  try{
+    await Notis.createChannel({ id:CANAL, name:'Alarmas de Yossmer', description:'Suena a la hora de cada tarea',
+      importance:5, visibility:1, sound:'alarma.wav', lights:true, lightColor:'#7C5CFF', vibration:true });
+    await Notis.createChannel({ id:'avisos_yossmer_v1', name:'Avisos previos', description:'Te avisa minutos antes',
+      importance:4, visibility:1, vibration:true });
+  }catch(e){}
+  nativoListo = true;
+  programarNativo();
+}
+
+// Número único (entero) para cada notificación: tarea + ocurrencia
+function numeroDe(idTexto, n){
+  let h = 0;
+  for(const c of String(idTexto)) h = (h*31 + c.charCodeAt(0)) | 0;
+  return (Math.abs(h) % 90000000) * 20 + n;
+}
+
+function programarNativo(){
+  if(!NATIVO || !nativoListo) return;
+  clearTimeout(tProgramar);
+  tProgramar = setTimeout(async () => {
+    try{
+      await Notis.cancelAll();
+      const ahora = Date.now(), lista = [];
+      datos.tareas.filter(t => !t.hecha).forEach(t => {
+        const veces = t.repetir === 'no' ? 1 : 10;         // las repetidas: próximas 10
+        for(let i = 0; i < veces; i++){
+          const d = new Date(t.due);
+          if(i > 0) d.setDate(d.getDate() + i*(t.repetir === 'dia' ? 1 : 7));
+          const ms = d.getTime();
+          if(i === 0 && t.sonada) continue;
+          if(ms > ahora + 1500){
+            lista.push({ id:numeroDe(t.id, i*2), title:t.emoji+' '+t.texto, body:t.nota || '¡Es la hora, '+nombre()+'! Toca para abrir Yossmer',
+              largeBody:(t.nota ? t.nota+'\n' : '')+'⏰ '+hhmm(d), channelId:CANAL, smallIcon:'ic_stat_yossmer', iconColor:'#7C5CFF',
+              schedule:{ at:d, allowWhileIdle:true }, extra:{ tarea:t.id } });
+          }
+          const pre = ms - t.pre*60000;
+          if(t.pre > 0 && pre > ahora + 1500 && !(i === 0 && t.avisoPre)){
+            lista.push({ id:numeroDe(t.id, i*2+1), title:'⏳ En '+t.pre+' min: '+t.emoji+' '+t.texto, body:'Prepárate, '+nombre()+' 💪',
+              channelId:'avisos_yossmer_v1', smallIcon:'ic_stat_yossmer', iconColor:'#7C5CFF',
+              schedule:{ at:new Date(pre), allowWhileIdle:true }, extra:{ tarea:t.id } });
+          }
+        }
+      });
+      if(lista.length) await Notis.schedule({ notifications: lista });
+    }catch(e){ console.log('No se pudo programar', e); }
+  }, 400);
+}
+
+// Cuando la alarma se ve dentro de la app, se quita la del sistema
+function quitarAvisosNativos(){
+  if(NATIVO && Notis) Notis.removeAllDeliveredNotifications().catch(()=>{});
+}
+
+// ---------- UBICACIÓN DEL CLIMA ----------
+function pintarLugar(){
+  const c = datos.cfg.ciudad;
+  $('lugar-actual').innerHTML = 'Ahora: <b>📍 '+esc(c.nombre)+'</b><br><small>'+(+c.lat).toFixed(4)+', '+(+c.lon).toFixed(4)+(c.gps ? ' · por GPS' : '')+'</small>';
+  document.querySelectorAll('#lugares button').forEach(b => b.classList.toggle('sel', b.dataset.lugar.split('|')[0] === c.nombre));
+  $('a-gps').checked = !!datos.cfg.gpsAlAbrir;
+}
+
+async function leerGPS(){
+  if(NATIVO){
+    const p = await Geo.requestPermissions();
+    if(p.location !== 'granted' && p.coarseLocation !== 'granted') throw new Error('sin permiso');
+    const pos = await Geo.getCurrentPosition({ enableHighAccuracy:true, timeout:20000, maximumAge:300000 });
+    return pos.coords;
+  }
+  if(!navigator.geolocation) throw new Error('sin GPS');
+  const pos = await new Promise((ok, mal) => navigator.geolocation.getCurrentPosition(ok, mal, { enableHighAccuracy:true, timeout:20000, maximumAge:300000 }));
+  return pos.coords;
+}
+
+async function usarGPS(silencioso=false){
+  if(!silencioso) aviso('📡 Buscando tu ubicación…');
+  try{
+    const c = await leerGPS();
+    const ant = datos.cfg.ciudad;
+    // Si estás cerca de un lugar conocido (menos de 3 km), se usa su nombre
+    const conocidos = [['Cesarzama',-17.0,-65.08],['Chimoré',-16.983,-65.133],['Ivirgarzama',-17.033,-64.85]];
+    const km = (a,b,c2,d) => Math.hypot((a-c2)*111, (b-d)*111*Math.cos(a*Math.PI/180));
+    const cerca = conocidos.find(([,la,lo]) => km(c.latitude, c.longitude, la, lo) < 3);
+    const nuevo = { nombre: cerca ? cerca[0]+' (mi ubicación)' : 'Mi ubicación', lat:+c.latitude.toFixed(4), lon:+c.longitude.toFixed(4), gps:true };
+    const cambio = !ant.gps || km(ant.lat, ant.lon, nuevo.lat, nuevo.lon) > 1;
+    if(silencioso && !cambio) return;
+    elegirCiudad(nuevo);
+  }catch(e){
+    if(!silencioso) aviso('📍 No pude ver tu ubicación: activa el GPS y da permiso de ubicación');
+  }
+}
+
+function usarCoordenadas(){
+  const m = $('in-coords').value.match(/(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);
+  if(!m){ sacudir($('in-coords')); aviso('Pega algo como: -17.0012, -65.0798'); return; }
+  const lat = parseFloat(m[1].replace(',','.')), lon = parseFloat(m[2].replace(',','.'));
+  if(Math.abs(lat) > 90 || Math.abs(lon) > 180){ sacudir($('in-coords')); aviso('Esas coordenadas no son válidas'); return; }
+  $('in-coords').value = '';
+  elegirCiudad({ nombre:'Mi sector', lat, lon });
+}
+
+// ---------- 9. MOTOR DE ALARMAS ----------
+let cola = [], actual = null, bucle = null, vueltas = 0;
+
+function revisar(){
+  const ahora = Date.now();
+  datos.tareas.forEach(t => {
+    if(t.hecha) return;
+    if(t.pre > 0 && !t.avisoPre && ahora >= t.due - t.pre*60000 && ahora < t.due){
+      t.avisoPre = true; guardar();
+      sonidoAviso(); vibrar([150,80,150]);
+      aviso('⏳ En '+t.pre+' min: '+t.emoji+' '+t.texto);
+      notificar('⏳ En '+t.pre+' minutos', t.emoji+' '+t.texto);
+    }
+    if(!t.sonada && ahora >= t.due){
+      t.sonada = true; t.avisoPre = true; guardar();
+      cola.push(t);
+      if(!actual) mostrarAlarma(); else $('a-cola').textContent = '+'+cola.length+' alarma(s) más esperando';
+    }
+  });
+  if(actual) $('a-reloj').textContent = hhmm(new Date());
+  if(!$('modo-reloj').classList.contains('oculto')) pintarModoReloj();
+}
+
+function mostrarAlarma(){
+  actual = cola.shift();
+  if(!actual) return;
+  vueltas = 0;
+  $('a-emoji').textContent = actual.emoji;
+  $('a-texto').textContent = actual.texto;
+  $('a-nota').textContent = actual.nota || '';
+  const tarde = Date.now() - actual.due;
+  $('a-sub').textContent = actual.prueba ? 'Así sonará tu alarma 🎶'
+    : tarde > 120000 ? '⚠️ Se te pasó '+falta(actual.due)+' — ¡aún estás a tiempo!' : '¡Es la hora, '+nombre()+'! Tú puedes 💪';
+  const c = climaEn(Date.now());
+  $('a-clima').textContent = c ? c.icono+' Afuera: '+c.temp+'° · '+c.texto+(c.lluvia >= 40 ? ' · ☔ '+c.lluvia+'% lluvia' : '') : '';
+  $('a-cola').textContent = cola.length ? '+'+cola.length+' alarma(s) más esperando' : '';
+  $('a-reloj').textContent = hhmm(new Date());
+  prepararMision();
+  $('modo-reloj').classList.add('oculto');
+  $('alarma').classList.remove('oculto');
+  quitarAvisosNativos();
+  document.title = '⏰ ' + actual.texto;
+  if(!actual.prueba) notificar('⏰ ' + actual.texto, actual.nota || '¡Es la hora!');
+  tocarVuelta();
+  bucle = setInterval(tocarVuelta, 3800);
+}
+
+// Cada vuelta suena más fuerte. Si la tarea tiene mensaje grabado, se intercala con el tono.
+function tocarVuelta(){
+  if(!actual) return;
+  vibrar([500,200,500,200,900]);
+  if(sonandoAudio && !sonandoAudio.paused && !sonandoAudio.ended) return;   // deja terminar tu mensaje
+  volExtra = Math.min(1, 0.45 + vueltas*0.15);
+  if(actual.audio && vueltas % 2 === 1){
+    BD.tomar(actual.id).then(b => { if(b && actual) reproducir(b); }).catch(()=>{});
+  } else {
+    (SONIDOS[datos.cfg.sonido] || SONIDOS.campana).tocar();
+    if(datos.cfg.voz && !actual.audio && vueltas % 4 === 1){
+      const c = climaEn(Date.now());
+      hablar(nombre() + ', es hora de: ' + actual.texto + (c && c.lluvia >= 50 ? '. Ojo, puede llover.' : ''));
+    }
+  }
+  vueltas++;
+}
+
+// La "misión" para apagar la alarma
+let tHold = null;
+function prepararMision(){
+  const caja = $('a-mision');
+  const modo = datos.cfg.apagar;
+  if(modo === 'suma'){
+    const a = 12 + Math.floor(Math.random()*38), b = 6 + Math.floor(Math.random()*25), r = a + b;
+    const opciones = new Set([r]);
+    while(opciones.size < 4) opciones.add(r + [-10,-2,-1,1,2,10,11][Math.floor(Math.random()*7)]);
+    const lista = [...opciones].sort(() => Math.random() - .5);
+    caja.innerHTML = '<div class="mision"><p>🧠 Resuelve para apagar</p><h3>'+a+' + '+b+' = ?</h3><div class="opc">'+
+      lista.map(n => '<button data-n="'+n+'">'+n+'</button>').join('')+'</div></div>';
+    caja.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => {
+      if(+btn.dataset.n === r) terminar();
+      else { sacudir(caja.firstChild); sonidoError(); vibrar(300); setTimeout(prepararMision, 450); }
+    });
+  } else if(modo === 'mantener'){
+    caja.innerHTML = '<button class="ok" id="a-ok"><span class="relleno"></span><b>✋ Mantén presionado</b></button>';
+    const btn = $('a-ok');
+    const soltar = () => { btn.classList.remove('cargando'); clearTimeout(tHold); };
+    btn.onpointerdown = e => { e.preventDefault(); btn.classList.add('cargando'); vibrar(30); tHold = setTimeout(terminar, 1600); };
+    btn.onpointerup = soltar; btn.onpointerleave = soltar; btn.onpointercancel = soltar;
+    btn.oncontextmenu = e => e.preventDefault();
+  } else {
+    caja.innerHTML = '<button class="ok" id="a-ok"><b>✅ ¡Hecho!</b></button>';
+    $('a-ok').onclick = terminar;
+  }
+}
+
+function terminar(){
+  const t = actual;
+  const puntual = t && !t.prueba && Date.now() - t.due < 120000;
+  cerrarAlarma();
+  if(!t) return;
+  if(t.prueba){ confeti(); sonidoLogro(); aviso('🎉 ¡Así se apaga!'); }
+  else completar(t, puntual);
+}
+
+function cerrarAlarma(){
+  clearInterval(bucle); bucle = null; clearTimeout(tHold);
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(sonandoAudio){ sonandoAudio.pause(); sonandoAudio = null; }
+  if(navigator.vibrate) navigator.vibrate(0);
+  $('alarma').classList.add('oculto');
+  document.title = TITULO;
+  actual = null; volExtra = 1;
+  if(cola.length) setTimeout(mostrarAlarma, 500);
+}
+
+document.querySelectorAll('[data-posponer]').forEach(b => b.onclick = () => {
+  const t = actual, min = +b.dataset.posponer; cerrarAlarma();
+  if(!t || t.prueba) return;
+  t.due = Date.now() + min*60000; t.sonada = false; t.avisoPre = true;
+  guardar(); render(); aviso('😴 Te aviso de nuevo en '+min+' min');
+});
+
+// ---------- 10. LOGROS ----------
+const LOGROS = [
+  { id:'primera',   e:'🌱', n:'Primer paso',     d:'Cumpliste tu primera tarea',      ok:s => s.total >= 1 },
+  { id:'diez',      e:'🔟', n:'Constante',       d:'10 tareas cumplidas',              ok:s => s.total >= 10 },
+  { id:'cincuenta', e:'🏅', n:'Imparable',       d:'50 tareas cumplidas',              ok:s => s.total >= 50 },
+  { id:'cien',      e:'👑', n:'Leyenda',         d:'100 tareas cumplidas',             ok:s => s.total >= 100 },
+  { id:'racha3',    e:'🔥', n:'En llamas',       d:'3 días seguidos cumpliendo',       ok:s => s.racha >= 3 },
+  { id:'racha7',    e:'🌋', n:'Semana perfecta', d:'7 días seguidos cumpliendo',       ok:s => s.racha >= 7 },
+  { id:'madrugador',e:'🌅', n:'Madrugador',      d:'Cumpliste algo antes de las 7',    ok:(s,h) => h < 7 },
+  { id:'buho',      e:'🦉', n:'Búho',            d:'Cumpliste algo después de las 22', ok:(s,h) => h >= 22 },
+  { id:'puntual',   e:'🎯', n:'Puntual',         d:'Apagaste una alarma a tiempo',     ok:(s,h,p) => p },
+  { id:'cinco',     e:'⚡', n:'Día productivo',  d:'5 tareas en un mismo día',         ok:s => (s.dias[ymd(new Date())]||0) >= 5 }
+];
+let colaLogros = [];
+function revisarLogros(puntual){
+  const s = datos.stats, h = new Date().getHours();
+  LOGROS.forEach(l => {
+    if(!s.logros.includes(l.id) && l.ok(s, h, puntual)){ s.logros.push(l.id); colaLogros.push(l); }
+  });
+  guardar();
+  if(colaLogros.length) setTimeout(mostrarLogro, 900);
+}
+function mostrarLogro(){
+  const l = colaLogros.shift(); if(!l) return;
+  const caja = $('logro');
+  caja.innerHTML = '<div class="medalla"><big>'+l.e+'</big><small>¡Logro desbloqueado!</small><h3>'+l.n+'</h3><p>'+l.d+'</p></div>';
+  caja.classList.remove('oculto');
+  sonidoFanfarria(); confeti(); vibrar([80,60,80,60,200]);
+  setTimeout(() => { caja.classList.add('oculto'); if(colaLogros.length) setTimeout(mostrarLogro, 400); }, 3200);
+}
+function verLogros(){
+  const s = datos.stats;
+  $('modal-caja').innerHTML = '<h2>🏆 Mis logros</h2><p class="nota-ayuda">'+s.logros.length+' de '+LOGROS.length+' · '+s.total+' tareas cumplidas en total</p>'+
+    '<div class="logros">'+LOGROS.map(l => {
+      const ok = s.logros.includes(l.id);
+      return '<div class="'+(ok?'ok':'bloq')+'"><big>'+l.e+'</big><b>'+(ok ? l.n : '???')+'</b>'+l.d+'</div>';
+    }).join('')+'</div><button class="cerrar" id="m-cerrar">Cerrar</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+}
+
+// ---------- 11. TAREAS ----------
+function completar(t, puntual=false){
+  const hoy = ymd(new Date());
+  const ayer = new Date(); ayer.setDate(ayer.getDate()-1);
+  const s = datos.stats;
+  const nivelAntes = Math.floor(s.xp/50);
+  s.xp += 10; s.total = (s.total||0) + 1;
+  s.dias[hoy] = (s.dias[hoy]||0) + 1;
+  if(s.ultimo !== hoy){ s.racha = (s.ultimo === ymd(ayer)) ? s.racha+1 : 1; s.ultimo = hoy; }
+  if(t.repetir === 'no'){ t.hecha = true; t.hechaEn = Date.now(); }
+  else{
+    const d = new Date(t.due);
+    do{ d.setDate(d.getDate() + (t.repetir==='dia' ? 1 : 7)); }while(d.getTime() <= Date.now());
+    t.due = d.getTime(); t.sonada = false; t.avisoPre = false;
+  }
+  guardar(); render(); confeti(); sonidoLogro(); vibrar(60);
+  if(Math.floor(s.xp/50) > nivelAntes){ aviso('🏆 ¡Subiste al nivel '+(Math.floor(s.xp/50)+1)+'!'); hablar('¡Felicidades, '+nombre()+'! Subiste de nivel'); }
+  else aviso('✨ +10 XP · ¡Bien hecho, '+nombre()+'!');
+  revisarLogros(puntual);
+}
+
+let manualFecha = false, manualHora = false, manualEmoji = false, nuevoId = null, editandoId = null;
+
+async function agregar(desdeVoz=false){
+  const entrada = $('in-texto').value.trim();
+  if(!entrada){ sacudir($('in-texto')); aviso('✏️ Escribe o dicta qué tienes que hacer'); return; }
+  if(!$('f-hora').value){ sacudir($('f-hora')); aviso('🕐 ¿A qué hora? Ponla o di "a las 8"'); return; }
+  const fecha = $('f-fecha').value || ymd(new Date());
+  const due = new Date(fecha + 'T' + $('f-hora').value).getTime();
+  if(due < Date.now() - 60000){ sacudir($('f-hora')); aviso('⌛ Esa hora ya pasó, elige otra'); return; }
+
+  const r = parsear(entrada);
+  const valores = {
+    texto: r.texto || entrada, nota: $('f-nota').value.trim(), emoji: $('f-emoji').value,
+    due, pre: +$('f-pre').value, repetir: $('f-rep').value, sonada:false, avisoPre:false
+  };
+  let tarea;
+  if(editandoId){
+    tarea = datos.tareas.find(x => x.id === editandoId);
+    Object.assign(tarea, valores, { hecha:false });
+  } else {
+    tarea = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), hecha:false, creada:Date.now(), audio:false }, valores);
+    datos.tareas.push(tarea);
+  }
+  // Guardar o quitar el mensaje de voz
+  if(audioNuevo){ try{ await BD.poner(tarea.id, audioNuevo); tarea.audio = true; }catch(e){ aviso('⚠️ No se pudo guardar el audio'); } }
+  else if(audioQuitar && tarea.audio){ BD.borrar(tarea.id); tarea.audio = false; }
+
+  const fueEdicion = !!editandoId;
+  nuevoId = tarea.id; guardar();
+  limpiarFormulario();
+  diaSel = ymd(new Date(due)); pestana = 'dia';
+  render();
+  sonidoAviso(); vibrar(40);
+  const c = climaEn(due);
+  aviso((fueEdicion ? '💾 Guardado: ' : '✅ Agendado: ')+tarea.emoji+' '+tarea.texto+' · '+cuando(due)+(c ? ' · '+c.icono+' '+c.temp+'°' : ''));
+  if(desdeVoz && datos.cfg.voz) hablar('Listo. '+tarea.texto+', '+cuando(due).replace(/(\d\d):(\d\d)/,'a las $1:$2'));
+}
+
+function editar(id){
+  const t = datos.tareas.find(x => x.id === id); if(!t) return;
+  editandoId = id; audioNuevo = null; audioQuitar = false;
+  const d = new Date(t.due);
+  $('in-texto').value = t.texto; $('f-nota').value = t.nota || '';
+  $('f-fecha').value = ymd(d); $('f-hora').value = hhmm(d);
+  $('f-emoji').value = t.emoji; $('f-pre').value = t.pre; $('f-rep').value = t.repetir;
+  manualFecha = manualHora = manualEmoji = true;
+  $('f-titulo').textContent = '✏️ Editando tarea';
+  $('btn-cancelar').classList.remove('oculto');
+  $('btn-agregar').textContent = '💾 Guardar cambios';
+  $('vista').textContent = '';
+  pintarGrabacion();
+  $('form').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function limpiarFormulario(){
+  $('in-texto').value = ''; $('f-hora').value = ''; $('f-fecha').value = diaSel || ymd(new Date());
+  $('f-rep').value = 'no'; $('f-emoji').value = '⏰'; $('f-pre').value = '5'; $('f-nota').value = ''; $('vista').textContent = '';
+  manualFecha = manualHora = manualEmoji = false;
+  editandoId = null; audioNuevo = null; audioQuitar = false;
+  $('f-titulo').textContent = 'Nueva tarea';
+  $('btn-cancelar').classList.add('oculto');
+  $('btn-agregar').textContent = '＋ Agendar';
+  pintarGrabacion();
+}
+
+function alEscribir(){
+  const txt = $('in-texto').value;
+  if(!txt.trim()){ $('vista').textContent=''; if(!editandoId) manualFecha = manualHora = manualEmoji = false; return; }
+  const r = parsear(txt);
+  if(r.fecha && !manualFecha) $('f-fecha').value = r.fecha;
+  if(r.hora && !manualHora) $('f-hora').value = r.hora;
+  if(!manualEmoji) $('f-emoji').value = adivinarEmoji(txt);
+  if(r.repetir !== 'no') $('f-rep').value = r.repetir;
+  if(r.hora){
+    const due = new Date((r.fecha||ymd(new Date()))+'T'+r.hora).getTime();
+    const c = climaEn(due);
+    $('vista').textContent = '✨ Entendí: «'+(r.texto||'…')+'» · '+cuando(due)+(r.repetir!=='no' ? ' · 🔁' : '')+
+      (c ? ' · '+c.icono+' '+c.temp+'°'+(c.lluvia >= 50 ? ' ☔ '+c.lluvia+'%' : '') : '');
+  } else $('vista').textContent = r.fecha ? '📅 Día entendido, falta la hora' : '';
+}
+
+// Frases para animar a Yossmer (cambia una por día)
+const FRASES = [
+  'Paso a paso se llega lejos 🐢', 'Hoy es un buen día para cumplir 💪', 'Tú puedes con todo lo de hoy 🔥',
+  'Lo que se agenda, se cumple ✅', 'Un día a la vez 🌱', 'Pequeños logros, grandes resultados 🏆',
+  'Hoy mejor que ayer 🚀', 'Organizado eres imparable ⚡', 'Lo difícil primero, lo demás es fácil 🎯',
+  'Descansa también, te lo ganaste 😌'
+];
+function fraseDelDia(){ const d = new Date(); return FRASES[(d.getDate() + d.getMonth()*31) % FRASES.length]; }
+const nombre = () => datos.cfg.nombre || 'Yossmer';
+
+// ---------- 12. DIBUJAR LA PANTALLA ----------
+let pestana = 'dia', diaSel = ymd(new Date());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function render(){
+  const ahora = new Date(), hoyK = ymd(ahora);
+  const finHoy = new Date(); finHoy.setHours(23,59,59,999);
+  const pend = datos.tareas.filter(t => !t.hecha).sort((a,b) => a.due - b.due);
+  const hoyL = pend.filter(t => t.due <= finHoy.getTime());
+  const diaL = diaSel === hoyK ? hoyL : pend.filter(t => ymd(new Date(t.due)) === diaSel);
+  const proxL = pend.filter(t => t.due > finHoy.getTime());
+  const hechasL = datos.tareas.filter(t => t.hecha).sort((a,b) => b.hechaEn - a.hechaEn).slice(0,40);
+
+  const s = datos.stats;
+  $('t-nivel').textContent = 'Nivel ' + (Math.floor(s.xp/50)+1);
+  $('t-xp').textContent = s.xp + ' XP';
+  $('barra-xp').style.width = (s.xp % 50) * 2 + '%';
+  const ayer = new Date(); ayer.setDate(ayer.getDate()-1);
+  const rachaViva = (s.ultimo === hoyK || s.ultimo === ymd(ayer)) ? s.racha : 0;
+  $('t-racha').textContent = rachaViva + (rachaViva === 1 ? ' día seguido' : ' días seguidos');
+
+  const hora = ahora.getHours();
+  const yo = datos.cfg.nombre || 'Yossmer';
+  $('t-saludo').textContent = (hora < 12 ? 'Buenos días, ' : hora < 19 ? 'Buenas tardes, ' : 'Buenas noches, ') + yo + (hora < 12 ? ' ☀️' : hora < 19 ? ' 🌤️' : ' 🌙');
+  $('t-frase').textContent = fraseDelDia();
+  const sig = pend.find(t => t.due >= Date.now());
+  $('t-siguiente').textContent = sig ? 'Siguiente: '+sig.emoji+' '+sig.texto+' '+falta(sig.due)
+                                     : hoyL.length ? 'Tienes tareas pendientes de hoy' : 'Nada pendiente. ¡Agenda algo! 👇';
+  const hechasHoy = s.dias[hoyK] || 0, total = hechasHoy + hoyL.length;
+  const pct = total ? Math.round(hechasHoy/total*100) : 0;
+  $('anillo').style.strokeDashoffset = 238.8 * (1 - pct/100);
+  $('t-porcentaje').textContent = pct + '%';
+
+  // Tira de 14 días
+  let semana = '';
+  for(let i = 0; i < 14; i++){
+    const d = new Date(); d.setDate(ahora.getDate()+i);
+    const k = ymd(d);
+    const n = pend.filter(t => ymd(new Date(t.due)) === k).length;
+    semana += '<button class="dia'+(k===diaSel?' sel':'')+'" data-d="'+k+'"><small>'+(i===0?'Hoy':DIAS[d.getDay()])+'</small><b>'+d.getDate()+'</b><i>'+'•'.repeat(Math.min(n,3))+'</i></button>';
+  }
+  $('semana').innerHTML = semana;
+
+  const fechaSel = new Date(diaSel+'T12:00');
+  $('l-dia').textContent = diaSel === hoyK ? 'Hoy' : DIAS[fechaSel.getDay()]+' '+fechaSel.getDate();
+  $('c-dia').textContent = diaL.length; $('c-prox').textContent = proxL.length; $('c-hechas').textContent = hechasL.length;
+  document.querySelectorAll('.pestanas button').forEach(b => b.classList.toggle('activa', b.dataset.p === pestana));
+
+  const lista = pestana === 'dia' ? diaL : pestana === 'prox' ? proxL : hechasL;
+  const ul = $('lista');
+  if(!lista.length){
+    const msj = { dia:['🌈','Nada pendiente este día.<br>Dicta algo con 🎙️'], prox:['🗓️','No hay tareas próximas'], hechas:['🏁','Aún no completas tareas.<br>¡La primera da +10 XP!'] }[pestana];
+    ul.innerHTML = '<li class="vacio"><div>'+msj[0]+'</div>'+msj[1]+'</li>';
+    return;
+  }
+  ul.innerHTML = lista.map(t => {
+    const vencida = !t.hecha && t.due < Date.now();
+    const rep = t.repetir === 'dia' ? ' · 🔁 diario' : t.repetir === 'semana' ? ' · 🔁 semanal' : '';
+    const c = !t.hecha ? climaEn(t.due) : null;
+    const cl = c ? ' · '+c.icono+' '+c.temp+'°'+(c.lluvia >= 50 ? ' ☔' : '') : '';
+    return '<li class="card'+(t.id===nuevoId?' nuevo':'')+(vencida?' vencida':'')+(t.hecha?' hecha':'')+'" data-id="'+t.id+'">'+
+      '<div class="emo">'+t.emoji+'</div>'+
+      '<div class="info" data-a="edit"><b>'+esc(t.texto)+(t.audio?' 🎧':'')+'</b><span>'+cuando(t.due)+rep+cl+'</span>'+
+      (t.nota ? '<span class="nota">📝 '+esc(t.nota)+'</span>' : '')+
+      (t.hecha ? '' : '<em class="falta">'+falta(t.due)+'</em>')+'</div>'+
+      '<div class="acc">'+(t.hecha ? '' : '<button data-a="ok" title="Hecho">✓</button>')+'<button data-a="del" title="Borrar">🗑</button></div></li>';
+  }).join('');
+  nuevoId = null;
+}
+
+// ---------- 13. MODO RELOJ Y "MI DÍA" ----------
+function pintarModoReloj(){
+  const d = new Date();
+  $('mr-hora').textContent = hhmm(d);
+  $('mr-seg').textContent = dos(d.getSeconds());
+  $('mr-fecha').textContent = DIAS_L[d.getDay()]+' '+d.getDate()+' de '+MESES_L[d.getMonth()];
+  const c = climaEn(Date.now());
+  $('mr-clima').textContent = c ? c.icono+' '+c.temp+'° en '+datos.cfg.ciudad.nombre : '';
+  const sig = datos.tareas.filter(t => !t.hecha && t.due >= Date.now()).sort((a,b) => a.due-b.due)[0];
+  $('mr-sig').innerHTML = sig ? 'Siguiente: '+sig.emoji+' '+esc(sig.texto)+'<em>'+falta(sig.due)+'</em>' : '✨ Sin tareas pendientes';
+}
+function abrirModoReloj(){
+  audio(); pantallaEncendida(); pintarModoReloj();
+  $('modo-reloj').classList.remove('oculto');
+  try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+}
+$('modo-reloj').onclick = () => {
+  $('modo-reloj').classList.add('oculto');
+  try{ document.fullscreenElement && document.exitFullscreen(); }catch(e){}
+};
+
+function leerDia(){
+  audio();
+  const finHoy = new Date(); finHoy.setHours(23,59,59,999);
+  const l = datos.tareas.filter(t => !t.hecha && t.due <= finHoy.getTime()).sort((a,b) => a.due-b.due);
+  const h = new Date().getHours();
+  let txt = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + nombre() + '. ';
+  if(clima && clima.d){
+    const dd = clima.d.daily;
+    txt += 'En '+clima.lugar+' hoy hay una máxima de '+Math.round(dd.temperature_2m_max[0])+' grados';
+    txt += dd.precipitation_probability_max[0] >= 50 ? ', y puede llover, lleva paraguas. ' : '. ';
+  }
+  if(!l.length) txt += 'No tienes tareas pendientes para hoy. ¡Disfruta tu día!';
+  else txt += 'Tienes '+l.length+(l.length === 1 ? ' tarea' : ' tareas')+'. ' +
+    l.map(t => (t.due < Date.now() ? 'Pendiente: ' : 'A las '+hhmm(new Date(t.due))+', ') + t.texto).join('. ') + '. ¡Tú puedes!';
+  hablar(txt); aviso('🔊 Leyendo tu día…');
+}
+
+// ---------- 14. EXTRAS ----------
+function confeti(){
+  const c = $('confeti'), g = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const colores = ['#7c5cff','#22d3ee','#ff4fa3','#ffd166','#4ade80'];
+  const p = Array.from({length:120}, () => ({ x:innerWidth/2, y:innerHeight*0.55, vx:(Math.random()-.5)*16, vy:-Math.random()*15-5,
+    r:Math.random()*6+4, c:colores[Math.random()*5|0], a:1, giro:Math.random()*6 }));
+  let f = 0;
+  (function paso(){
+    g.clearRect(0,0,c.width,c.height);
+    p.forEach(q => { q.x+=q.vx; q.y+=q.vy; q.vy+=0.45; q.vx*=0.99; q.a-=0.01; q.giro+=0.2;
+      g.save(); g.globalAlpha=Math.max(q.a,0); g.translate(q.x,q.y); g.rotate(q.giro); g.fillStyle=q.c; g.fillRect(-q.r/2,-q.r,q.r,q.r*2); g.restore(); });
+    if(++f < 120) requestAnimationFrame(paso); else g.clearRect(0,0,c.width,c.height);
+  })();
+}
+let tiempoAviso;
+function aviso(txt){ const t = $('toast'); t.textContent = txt; t.classList.add('ver'); clearTimeout(tiempoAviso); tiempoAviso = setTimeout(() => t.classList.remove('ver'), 3400); }
+function sacudir(el){ if(!el) return; el.classList.remove('temblar'); void el.offsetWidth; el.classList.add('temblar'); }
+function descargar(nombre, contenido, tipo){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenido], {type:tipo}));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportarCalendario(){
+  const pend = datos.tareas.filter(t => !t.hecha);
+  if(!pend.length){ aviso('No hay tareas pendientes'); return; }
+  const f = ms => { const d = new Date(ms); return d.getUTCFullYear()+dos(d.getUTCMonth()+1)+dos(d.getUTCDate())+'T'+dos(d.getUTCHours())+dos(d.getUTCMinutes())+'00Z'; };
+  const limpio = s => String(s).replace(/\\/g,'\\\\').replace(/[,;]/g, m => '\\'+m).replace(/\n/g,' ');
+  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Yossmer//Agenda//ES\r\nCALSCALE:GREGORIAN\r\n';
+  pend.forEach(t => {
+    ics += 'BEGIN:VEVENT\r\nUID:'+t.id+'@yossmer\r\nDTSTAMP:'+f(Date.now())+'\r\nDTSTART:'+f(t.due)+'\r\nDTEND:'+f(t.due+30*60000)+'\r\n';
+    ics += 'SUMMARY:'+limpio(t.emoji+' '+t.texto)+'\r\n';
+    if(t.nota) ics += 'DESCRIPTION:'+limpio(t.nota)+'\r\n';
+    if(t.repetir === 'dia') ics += 'RRULE:FREQ=DAILY\r\n';
+    if(t.repetir === 'semana') ics += 'RRULE:FREQ=WEEKLY\r\n';
+    ics += 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:'+limpio(t.texto)+'\r\nTRIGGER:-PT0M\r\nEND:VALARM\r\n';
+    if(t.pre > 0) ics += 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:'+limpio(t.texto)+'\r\nTRIGGER:-PT'+t.pre+'M\r\nEND:VALARM\r\n';
+    ics += 'END:VEVENT\r\n';
+  });
+  ics += 'END:VCALENDAR\r\n';
+  descargar('Yossmer-tareas.ics', ics, 'text/calendar');
+  aviso('📅 Archivo descargado: ábrelo y elige tu Calendario');
+}
+function aplicarTema(){
+  document.documentElement.dataset.tema = datos.cfg.tema;
+  document.querySelectorAll('#temas button').forEach(b => b.classList.toggle('sel', b.dataset.t === datos.cfg.tema));
+}
+
+// ---------- 15. PANTALLA DE INICIO: pide todos los permisos ----------
+function marcar(id, ok){
+  const li = $(id); li.classList.add(ok ? 'si' : 'no');
+  li.textContent = li.textContent.replace(/ [✅⚠️]+$/,'') + (ok ? ' ✅' : ' ⚠️');
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+$('btn-entrar').onclick = async () => {
+  $('btn-entrar').disabled = true;
+  audio(); sonidoLogro(); vibrar(60);
+  marcar('p-sonido', true); await espera(250);
+  let notif = false;
+  try{
+    if(NATIVO){ notif = (await Notis.requestPermissions()).display === 'granted'; }
+    else if('Notification' in window){
+      if(Notification.permission === 'default') await Notification.requestPermission();
+      notif = Notification.permission === 'granted';
+    }
+  }catch(e){}
+  marcar('p-notif', notif); await espera(250);
+  let mic = (await permisoMic()) === 'granted';
+  if(!mic) mic = (await pedirMicrofono()) === 'ok';
+  marcar('p-mic', mic); await espera(250);
+  let ubi = false;
+  try{
+    if(NATIVO){ const p = await Geo.requestPermissions(); ubi = p.location === 'granted' || p.coarseLocation === 'granted'; }
+    else if(navigator.permissions){ ubi = (await navigator.permissions.query({ name:'geolocation' })).state === 'granted'; }
+  }catch(e){}
+  marcar('p-ubi', ubi);
+  if(NATIVO){
+    try{
+      const ex = await Notis.checkExactNotificationSetting();
+      if(ex.exact_alarm !== 'granted') await Notis.changeExactNotificationSetting();
+    }catch(e){}
+    await prepararNativo();
+  }
+  pantallaEncendida();
+  try{ speechSynthesis.getVoices(); }catch(e){}
+  await espera(650);
+  $('inicio').classList.add('saliendo');
+  setTimeout(() => $('inicio').classList.add('oculto'), 480);
+  if(!datos.stats.bienvenida){ datos.stats.bienvenida = true; guardar(); setTimeout(() => { confeti(); hablar('¡Hola, '+nombre()+'! Bienvenido a tu agenda. Dime qué tienes que hacer y yo te lo recuerdo.'); }, 700); }
+  if(!mic) setTimeout(() => aviso('🎙️ Micrófono sin permiso: ⚙️ › "El micrófono no funciona"'), 900);
+  revisar();
+};
+
+// ---------- 16. BOTONES ----------
+$('btn-agregar').onclick = () => agregar(false);
+$('btn-cancelar').onclick = () => { limpiarFormulario(); aviso('Edición cancelada'); };
+$('in-texto').addEventListener('input', alEscribir);
+$('in-texto').addEventListener('keydown', e => { if(e.key === 'Enter') agregar(false); });
+$('f-fecha').addEventListener('input', () => manualFecha = true);
+$('f-hora').addEventListener('input', () => manualHora = true);
+$('f-emoji').addEventListener('change', () => manualEmoji = true);
+$('btn-mic').onclick = dictar;
+$('btn-rec').onclick = grabar;
+$('btn-rec-oir').onclick = oirForm;
+$('btn-rec-borrar').onclick = () => { audioNuevo = null; audioQuitar = true; pintarGrabacion(); aviso('🗑 Mensaje quitado'); };
+$('btn-leer').onclick = leerDia;
+$('btn-reloj').onclick = abrirModoReloj;
+$('btn-logros').onclick = verLogros;
+$('btn-clima').onclick = () => cargarClima(true);
+
+$('semana').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  diaSel = b.dataset.d; pestana = 'dia';
+  if(!editandoId && !manualFecha) $('f-fecha').value = diaSel;
+  vibrar(15); render();
+};
+document.querySelector('.pestanas').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  pestana = b.dataset.p; render();
+};
+$('lista').onclick = e => {
+  const el = e.target.closest('[data-a]'); if(!el) return;
+  const id = el.closest('li').dataset.id;
+  const t = datos.tareas.find(x => x.id === id); if(!t) return;
+  if(el.dataset.a === 'edit' && !t.hecha) editar(id);
+  if(el.dataset.a === 'ok') completar(t);
+  if(el.dataset.a === 'del'){
+    const li = el.closest('li'); li.style.transition = '.3s'; li.style.opacity = 0; li.style.transform = 'translateX(60px)';
+    setTimeout(() => {
+      if(t.audio) BD.borrar(id);
+      datos.tareas = datos.tareas.filter(x => x.id !== id);
+      if(editandoId === id) limpiarFormulario();
+      guardar(); render(); aviso('🗑 Tarea borrada');
+    }, 280);
+  }
+};
+
+// Ajustes
+const abrirHoja = (si) => { $('hoja').classList.toggle('ver', si); $('velo').classList.toggle('ver', si); if(si){ pintarEstadoMic(); pintarLugar(); } };
+$('btn-ajustes').onclick = () => abrirHoja(true);
+$('velo').onclick = () => abrirHoja(false);
+$('btn-cerrar-hoja').onclick = () => abrirHoja(false);
+$('a-sonido').innerHTML = Object.entries(SONIDOS).map(([k,v]) => '<option value="'+k+'">'+v.nombre+'</option>').join('');
+$('a-sonido').value = datos.cfg.sonido in SONIDOS ? datos.cfg.sonido : 'campana';
+$('a-apagar').value = datos.cfg.apagar;
+$('a-vol').value = datos.cfg.vol;
+$('a-voz').checked = datos.cfg.voz;
+$('a-vibrar').checked = datos.cfg.vibrar;
+$('a-pantalla').checked = datos.cfg.pantalla;
+$('a-sonido').onchange = e => { datos.cfg.sonido = e.target.value; guardar(); volExtra = 1; SONIDOS[datos.cfg.sonido].tocar(); };
+$('a-apagar').onchange = e => { datos.cfg.apagar = e.target.value; guardar(); aviso('Listo. Pruébalo con "Probar alarma ahora"'); };
+$('a-vol').onchange = e => { datos.cfg.vol = +e.target.value; guardar(); sonidoAviso(); };
+$('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Voz activada'); };
+$('a-vibrar').onchange = e => { datos.cfg.vibrar = e.target.checked; guardar(); vibrar(100); };
+$('a-pantalla').onchange = e => { datos.cfg.pantalla = e.target.checked; guardar();
+  if(e.target.checked) pantallaEncendida(); else if(candado){ candado.release(); candado = null; } };
+$('temas').onclick = e => { const b = e.target.closest('button'); if(!b) return; datos.cfg.tema = b.dataset.t; guardar(); aplicarTema(); vibrar(20); };
+$('btn-probar').onclick = () => { abrirHoja(false); cola.push({ prueba:true, emoji:'🎉', texto:'Alarma de prueba', due:Date.now() }); if(!actual) mostrarAlarma(); };
+$('btn-permiso').onclick = async () => {
+  if(NATIVO){ const r = await Notis.requestPermissions(); aviso(r.display === 'granted' ? '🔔 Notificaciones activadas' : '❌ Actívalas en Ajustes › Apps › Yossmer'); return; }
+  if(!('Notification' in window)){ aviso('Este navegador no tiene notificaciones; la alarma igual suena'); return; }
+  try{ const r = await Notification.requestPermission(); aviso(r === 'granted' ? '🔔 Notificaciones activadas' : 'No se activaron; la alarma igual suena en pantalla'); }catch(e){}
+};
+$('btn-pedir-mic').onclick = async () => {
+  const r = await pedirMicrofono(); pintarEstadoMic();
+  if(r === 'ok') aviso('✅ Micrófono permitido'); else ayudaMic(r);
+};
+$('btn-ayuda-mic').onclick = async () => ayudaMic(!window.isSecureContext ? 'inseguro' : (await permisoMic()) === 'denied' ? 'NotAllowedError' : '');
+$('btn-buscar-ciudad').onclick = buscarCiudad;
+$('in-ciudad').addEventListener('keydown', e => { if(e.key === 'Enter') buscarCiudad(); });
+$('in-nombre').value = nombre();
+$('btn-nombre').onclick = () => {
+  const n = $('in-nombre').value.trim(); if(!n){ sacudir($('in-nombre')); return; }
+  datos.cfg.nombre = n; guardar(); render(); aviso('👋 ¡Hola, '+n+'!'); hablar('Hola, '+n);
+};
+$('btn-gps').onclick = () => usarGPS(false);
+$('btn-coords').onclick = usarCoordenadas;
+$('in-coords').addEventListener('keydown', e => { if(e.key === 'Enter') usarCoordenadas(); });
+$('lugares').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const [nombre, lat, lon] = b.dataset.lugar.split('|');
+  elegirCiudad({ nombre, lat:+lat, lon:+lon });
+};
+$('a-gps').onchange = e => { datos.cfg.gpsAlAbrir = e.target.checked; guardar(); if(e.target.checked) usarGPS(false); };
+$('btn-prueba-cerrada').onclick = async () => {
+  if(!NATIVO) return;
+  await prepararNativo();
+  await Notis.schedule({ notifications:[{ id:7, title:'🎉 Prueba de Yossmer', body:'¡Funciona! Así suenan tus alarmas con la app cerrada',
+    channelId:CANAL, smallIcon:'ic_stat_yossmer', schedule:{ at:new Date(Date.now()+60000), allowWhileIdle:true } }] });
+  aviso('⏱️ Listo: cierra Yossmer y espera 1 minuto');
+};
+$('btn-ics').onclick = exportarCalendario;
+$('btn-exportar').onclick = () => { descargar('Yossmer-copia-'+ymd(new Date())+'.json', JSON.stringify(datos, null, 2), 'application/json'); aviso('💾 Copia descargada (los audios no se incluyen)'); };
+$('btn-importar').onclick = () => $('in-archivo').click();
+$('in-archivo').onchange = e => {
+  const archivo = e.target.files[0]; if(!archivo) return;
+  archivo.text().then(txt => {
+    try{ const d = JSON.parse(txt); if(!Array.isArray(d.tareas)) throw 0;
+      datos = { tareas:d.tareas, cfg:Object.assign(datos.cfg, d.cfg), stats:Object.assign(datos.stats, d.stats) };
+      guardar(); aplicarTema(); render(); aviso('📂 Copia restaurada'); abrirHoja(false);
+    }catch(err){ aviso('Ese archivo no es una copia de Yossmer'); }
+  });
+  e.target.value = '';
+};
+$('btn-limpiar').onclick = () => {
+  const hechas = datos.tareas.filter(t => t.hecha);
+  if(!hechas.length){ aviso('No hay tareas hechas'); return; }
+  if(confirm('¿Borrar '+hechas.length+' tarea(s) hechas? No se puede deshacer.')){
+    hechas.forEach(t => { if(t.audio) BD.borrar(t.id); });
+    datos.tareas = datos.tareas.filter(t => !t.hecha); guardar(); render(); aviso('🧹 Listo');
+  }
+};
+
+// Instalar como app (solo en la versión web)
+let promptInstalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; $('btn-instalar').classList.remove('oculto'); });
+$('btn-instalar').onclick = async () => { if(!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $('btn-instalar').classList.add('oculto'); };
+if(ES_WEB && !NATIVO && 'serviceWorker' in navigator){
+  const enlace = document.createElement('link'); enlace.rel = 'manifest'; enlace.href = 'manifest.webmanifest'; document.head.appendChild(enlace);
+  const icono = document.createElement('link'); icono.rel = 'icon'; icono.href = 'icono-192.png'; document.head.appendChild(icono);
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible'){ audio(); pantallaEncendida(); revisar(); render(); cargarClima(); }
+});
+addEventListener('online', () => cargarClima(true));
+
+// ---------- 17. ARRANCAR ----------
+aplicarTema();
+pintarLugar();
+if(NATIVO){
+  $('bloque-nativo').classList.remove('oculto');
+  $('bloque-web').classList.add('oculto');
+  // Si ya diste los permisos antes, entra sola
+  Notis.checkPermissions().then(p => { if(p.display === 'granted') $('btn-entrar').click(); }).catch(()=>{});
+  // Al tocar una notificación, se abre la app y suena la alarma de esa tarea
+  Notis.addListener('localNotificationActionPerformed', () => { revisar(); render(); });
+}
+if(datos.cfg.gpsAlAbrir) usarGPS(true);
+$('f-fecha').value = ymd(new Date());
+pintarGrabacion();
+render();
+if(clima) pintarClima();
+cargarClima();
+setInterval(revisar, 1000);                  // revisa alarmas cada segundo
+setInterval(render, 20000);                  // actualiza las cuentas regresivas
+setInterval(() => cargarClima(), 30*60000);  // clima cada 30 min
+</script>
+</body>
+</html>

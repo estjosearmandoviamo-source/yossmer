@@ -1,0 +1,68 @@
+# Compila Yossmer como app de Android (APK) en los servidores de GitHub
+name: Construir APK de Yossmer
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+# Permiso para publicar el APK en "Releases" (descarga directa)
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Capacitor y plugins
+        run: npm install
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Permisos, ícono y sonido
+        run: bash recursos/preparar.sh
+
+      - name: Copiar la app
+        run: npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Yossmer.apk
+
+      - name: Subir el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yossmer-APK
+          path: Yossmer.apk
+
+      - name: Publicar descarga directa
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ultima
+          name: Yossmer (última versión)
+          body: "Toca **Yossmer.apk** para descargar e instalar en Android."
+          files: Yossmer.apk
+          make_latest: true

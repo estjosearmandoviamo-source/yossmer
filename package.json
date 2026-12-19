@@ -1,0 +1,13 @@
+{
+  "name": "yossmer",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor-community/speech-recognition": "^9.0.0"
+  }
+}

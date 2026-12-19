@@ -1,0 +1,6 @@
+{
+  "appId": "com.yossmer.agenda",
+  "appName": "Yossmer",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0b0a1a" }
+}
