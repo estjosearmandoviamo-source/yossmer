@@ -269,6 +269,21 @@
   .fila-nombre button{width:54px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--rosa),var(--violeta));font-size:22px}
   .fila-nombre button.escuchando{animation:latido 1s infinite}
 
+  /* Manual */
+  .guia{text-align:center}
+  .guia .ico{font-size:64px;line-height:1;margin:6px 0 10px;animation:flotar2 2.6s ease-in-out infinite}
+  .guia h2{margin:0 0 6px;font-size:23px}
+  .guia p{color:var(--suave);font-size:15px;line-height:1.5;margin:0 0 10px}
+  .guia .caja{background:rgba(255,255,255,.06);border:1px solid var(--borde);border-radius:16px;padding:12px;text-align:left;font-size:14.5px;line-height:1.7}
+  .guia .caja b{color:var(--cian)}
+  .guia .ej{display:inline-block;background:rgba(34,211,238,.12);color:var(--cian);border-radius:10px;padding:6px 11px;margin:4px 2px;font-size:14px}
+  .puntos{display:flex;gap:7px;justify-content:center;margin:16px 0 12px}
+  .puntos i{width:8px;height:8px;border-radius:50%;background:var(--borde);transition:.3s}
+  .puntos i.sel{background:var(--violeta);width:22px;border-radius:9px}
+  .guia-btns{display:flex;gap:8px}
+  .guia-btns button{flex:1;padding:14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--borde);font-weight:700}
+  .guia-btns button.pri{background:linear-gradient(135deg,var(--violeta),var(--cian));border:0}
+
   /* Historial */
   .hstats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
   .hstats div{background:rgba(255,255,255,.06);border:1px solid var(--borde);border-radius:14px;padding:10px;text-align:center;font-size:11px;color:var(--suave)}
@@ -448,6 +463,8 @@
     También funciona manteniendo presionado el ícono de Chaski y tocando <b>Ver agenda</b>.</p>
   </div>
 
+  <button class="btn-sec destacado" id="btn-manual">📖 ¿Cómo funciona Chaski?</button>
+
   <h3>👤 Tu nombre</h3>
   <div class="buscador"><input id="in-nombre" maxlength="20" placeholder="Tu nombre"><button class="mini" id="btn-nombre">✔</button></div>
 
@@ -458,6 +475,8 @@
 
   <h3>Alarma</h3>
   <div class="ajuste">Tono <select id="a-sonido"></select></div>
+  <button class="btn-sec" id="btn-tono-archivo">🎵 Usar una canción o audio mío</button>
+  <input type="file" id="in-tono" accept="audio/*" hidden>
   <div class="ajuste">Para apagarla
     <select id="a-apagar">
       <option value="toque">Un toque</option>
@@ -471,6 +490,7 @@
   <div class="ajuste">Velocidad al hablar <input type="range" id="a-vozvel" min="0.6" max="1.3" step="0.05"></div>
   <div class="ajuste">Tono de la voz <input type="range" id="a-voztono" min="0.6" max="1.5" step="0.05"></div>
   <button class="btn-sec" id="btn-probar-voz">🗣️ Escuchar cómo te hablará</button>
+  <button class="btn-sec" id="btn-voces-ayuda">❓ No se escucha ninguna voz</button>
   <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
   <div class="ajuste">Mantener pantalla encendida <label class="interruptor"><input type="checkbox" id="a-pantalla"><i></i></label></div>
   <button class="btn-sec" id="btn-probar">🔊 Probar alarma ahora</button>
@@ -584,12 +604,13 @@ function plugin(nombre){
 const Notis = plugin('LocalNotifications');   // alarmas del sistema
 const Voz   = plugin('SpeechRecognition');    // dictado de Google
 const Geo   = plugin('Geolocation');          // GPS
+const TTS   = plugin('TextToSpeech');         // la voz del teléfono
 
 // ---------- 1. DATOS ----------
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, voztono:1.05,
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, voztono:1.05,
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -802,11 +823,23 @@ const sonidoAviso = () => { nota(988,0,0.25,'sine',0.3); nota(1319,0.18,0.5,'sin
 const sonidoFanfarria = () => [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64],[1319,.8]].forEach(([f,t])=>{ nota(f,t,0.45,'triangle',0.3); nota(f/2,t,0.45,'sine',0.15); });
 const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
 
-// Busca las voces en español que tenga el teléfono
-function vocesEspanol(){
-  try{ return speechSynthesis.getVoices().filter(v => (v.lang||'').toLowerCase().startsWith('es')); }
-  catch(e){ return []; }
+// ---------- LA VOZ QUE TE HABLA ----------
+// En la app usamos el motor de voz de Android; en el navegador, el del navegador.
+let vocesLista = [], vozProbada = null;
+
+async function cargarVoces(){
+  try{
+    if(NATIVO && TTS){
+      const r = await TTS.getSupportedVoices();
+      vocesLista = (r.voices || []).map((v, i) => ({ name:v.name || v.voiceURI || ('Voz '+(i+1)), lang:v.lang || '', i }));
+    } else {
+      vocesLista = (speechSynthesis.getVoices() || []).map((v, i) => ({ name:v.name, lang:v.lang, i, web:v }));
+    }
+  }catch(e){ vocesLista = []; }
+  return vocesLista;
 }
+function vocesEspanol(){ return vocesLista.filter(v => (v.lang||'').toLowerCase().startsWith('es')); }
+
 // Elige la voz: la que guardaste, o la mejor en español latino
 function vozElegida(){
   const voces = vocesEspanol();
@@ -815,15 +848,30 @@ function vozElegida(){
       || voces.find(v => /es[-_](BO|419|MX|US|AR|CO|PE|CL)/i.test(v.lang))
       || voces[0];
 }
+
+function callar(){
+  try{ if(NATIVO && TTS) TTS.stop(); else speechSynthesis.cancel(); }catch(e){}
+}
+
 function hablar(txt){
+  if(!txt) return;
+  const voz = vozElegida();
+  const vel = datos.cfg.vozvel || 1, tono = datos.cfg.voztono || 1;
+  if(NATIVO && TTS){
+    const base = { text:txt, lang:(voz && voz.lang) || 'es-ES', rate:vel, pitch:tono, volume:datos.cfg.vol };
+    TTS.stop().catch(()=>{});
+    // Primero con la voz elegida; si falla, con la voz por defecto del teléfono
+    TTS.speak(voz ? Object.assign({ voice:voz.i }, base) : base)
+       .then(() => { vozProbada = true; })
+       .catch(() => TTS.speak(base).then(() => { vozProbada = true; }).catch(() => { vozProbada = false; }));
+    return;
+  }
   try{
     if(!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(txt);
-    u.lang = 'es-ES'; u.volume = datos.cfg.vol;
-    u.rate = datos.cfg.vozvel || 1;        // velocidad
-    u.pitch = datos.cfg.voztono || 1;      // tono (grave o agudo)
-    const voz = vozElegida();
-    if(voz){ u.voice = voz; u.lang = voz.lang; }
+    u.lang = (voz && voz.lang) || 'es-ES';
+    u.volume = datos.cfg.vol; u.rate = vel; u.pitch = tono;
+    if(voz && voz.web) u.voice = voz.web;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -847,6 +895,38 @@ async function pantallaEncendida(){
       candado.addEventListener('release', () => candado = null);
     }
   }catch(e){}
+}
+
+// ---------- TONO PROPIO: una canción o audio del teléfono ----------
+let tonoAudio = null, tCorte = null;
+
+function tocarTonoPersonal(){
+  BD.tomar('tono_personal').then(b => {
+    if(!b){ SONIDOS.campana.tocar(); return; }
+    pararTonoPersonal();
+    tonoAudio = new Audio(URL.createObjectURL(b));
+    tonoAudio.volume = Math.min(1, (datos.cfg.vol || 0.8) * volExtra);
+    tonoAudio.play().catch(() => SONIDOS.campana.tocar());
+    tCorte = setTimeout(pararTonoPersonal, 7000);   // suena como máximo 7 segundos por vuelta
+  }).catch(() => SONIDOS.campana.tocar());
+}
+function pararTonoPersonal(){
+  clearTimeout(tCorte);
+  if(tonoAudio){ try{ tonoAudio.pause(); URL.revokeObjectURL(tonoAudio.src); }catch(e){} tonoAudio = null; }
+}
+
+// Guarda el audio que eligió el usuario
+async function elegirTono(archivo){
+  if(!archivo) return;
+  if(archivo.size > 8 * 1024 * 1024){ aviso('⚠️ Ese audio pesa mucho. Elige uno de menos de 8 MB'); return; }
+  try{
+    await BD.poner('tono_personal', archivo);
+    datos.cfg.sonido = 'personal';
+    datos.cfg.tonoNombre = (archivo.name || 'Mi audio').replace(/\.[^.]+$/,'').slice(0, 28);
+    guardar(); llenarTonos();
+    aviso('🎵 Listo: ' + datos.cfg.tonoNombre);
+    volExtra = 1; tocarTonoPersonal();
+  }catch(e){ aviso('⚠️ No se pudo guardar ese audio'); }
 }
 
 // ---------- 5. MICRÓFONO ----------
@@ -876,6 +956,9 @@ async function pintarEstadoMic(){
     'Grabar mensajes: ' + (window.MediaRecorder && window.isSecureContext ? '✅ disponible sin internet' : '❌ no disponible así')
   ];
   if(NATIVO) lineas.unshift('📱 App instalada');
+  await cargarVoces();
+  const nv = vocesEspanol().length;
+  lineas.push('Voces en español: ' + (nv ? '✅ ' + nv + ' disponibles' : '⚠️ ninguna · toca "No se escucha ninguna voz"'));
   if(!window.isSecureContext) lineas.push('⚠️ Abriste Chaski de una forma que bloquea el micrófono');
   $('estado-mic').innerHTML = lineas.join('<br>');
   return p;
@@ -1255,7 +1338,7 @@ function usarCoordenadas(){
 }
 
 // ---------- 9. MOTOR DE ALARMAS ----------
-let cola = [], actual = null, bucle = null, vueltas = 0;
+let cola = [], actual = null, bucle = null, vueltas = 0, tVoz = null;
 
 function revisar(){
   const ahora = Date.now();
@@ -1298,7 +1381,8 @@ function mostrarAlarma(){
   document.title = '⏰ ' + actual.texto;
   if(!actual.prueba) notificar('⏰ ' + actual.texto, actual.nota || '¡Es la hora!');
   tocarVuelta();
-  bucle = setInterval(tocarVuelta, 3800);
+  // Con voz el ciclo es más largo, para que termine de hablar antes del siguiente tono
+  bucle = setInterval(tocarVuelta, datos.cfg.voz ? 7000 : 3800);
 }
 
 // Cada vuelta suena más fuerte. Si la tarea tiene mensaje grabado, se intercala con el tono.
@@ -1307,13 +1391,17 @@ function tocarVuelta(){
   vibrar([500,200,500,200,900]);
   if(sonandoAudio && !sonandoAudio.paused && !sonandoAudio.ended) return;   // deja terminar tu mensaje
   volExtra = Math.min(1, 0.45 + vueltas*0.15);
-  const turnoDeHablar = vueltas % 2 === 1;        // una vuelta suena el tono, la otra te habla
-  if(actual.audio && turnoDeHablar){
+  if(actual.audio && vueltas % 2 === 1){
     BD.tomar(actual.id).then(b => { if(b && actual) reproducir(b); }).catch(()=>{});
-  } else if(datos.cfg.voz && !actual.prueba && turnoDeHablar){
-    hablar(fraseAlarma(actual, Math.floor(vueltas/2)));
   } else {
-    (SONIDOS[datos.cfg.sonido] || SONIDOS.campana).tocar();
+    if(datos.cfg.sonido === 'personal') tocarTonoPersonal();
+    else (SONIDOS[datos.cfg.sonido] || SONIDOS.campana).tocar();
+    // Apenas termina el tono, te habla
+    if(datos.cfg.voz && !actual.audio){
+      const texto = actual.prueba ? 'Así te hablaré cuando llegue la hora, '+nombre()+'.' : fraseAlarma(actual, vueltas);
+      clearTimeout(tVoz);
+      tVoz = setTimeout(() => { if(actual) hablar(texto); }, 1500);
+    }
   }
   vueltas++;
 }
@@ -1357,8 +1445,8 @@ function terminar(){
 }
 
 function cerrarAlarma(){
-  clearInterval(bucle); bucle = null; clearTimeout(tHold);
-  try{ speechSynthesis.cancel(); }catch(e){}
+  clearInterval(bucle); bucle = null; clearTimeout(tHold); clearTimeout(tVoz);
+  callar(); pararTonoPersonal();
   if(sonandoAudio){ sonandoAudio.pause(); sonandoAudio = null; }
   if(navigator.vibrate) navigator.vibrate(0);
   $('alarma').classList.add('oculto');
@@ -1790,6 +1878,47 @@ function leerDia(){
   hablar(txt); aviso('🔊 Leyendo tu día…');
 }
 
+// ---------- MANUAL CORTO ----------
+const GUIA = [
+  { ico:'🎙️', tit:'1. Dile qué hacer',
+    txt:'Toca el micrófono y habla normal. Chaski entiende el día y la hora solos.',
+    caja:'<span class="ej">"mañana a las 7 ir al gimnasio"</span><span class="ej">"en 20 minutos sacar la comida"</span><span class="ej">"todos los días a las 8 tomar agua"</span><br><small style="color:var(--suave)">También puedes escribirlo con el teclado.</small>' },
+  { ico:'⏰', tit:'2. Suena la alarma',
+    txt:'A la hora exacta suena, vibra y te habla por tu nombre.',
+    caja:'<b>✅ ¡Hecho!</b> — la cumpliste y ganas 10 puntos.<br><b>😴 +5 min</b> — te avisa otra vez más tarde.<br><br>Suena aunque cierres la app o bloquees la pantalla.' },
+  { ico:'📅', tit:'3. Organiza tu semana',
+    txt:'Arriba eliges el día; abajo ves lo que toca.',
+    caja:'<b>Toca una tarea</b> para cambiarla.<br><b>✓</b> la marca como hecha · <b>🗑</b> la borra.<br><b>🔁</b> repite todos los días o cada semana.' },
+  { ico:'✨', tit:'4. Los botones de arriba',
+    txt:'',
+    caja:'<b>🔊 Mi día</b> — te lee en voz alta todo lo de hoy.<br><b>📜 Historial</b> — todo lo que ya hiciste.<br><b>🕰️ Reloj</b> — reloj gigante para la mesa de noche.<br><b>🏆 Logros</b> — medallas que vas ganando.' },
+  { ico:'⚙️', tit:'5. Hazlo tuyo',
+    txt:'En Ajustes cambias todo a tu gusto.',
+    caja:'Tono de alarma (o <b>tu propia canción</b> 🎵), la voz que te habla, los colores, el clima de tu zona y una copia de seguridad de tus tareas.' }
+];
+let pasoGuia = 0;
+
+function verManual(p = 0){
+  pasoGuia = Math.max(0, Math.min(GUIA.length - 1, p));
+  const g = GUIA[pasoGuia], ultimo = pasoGuia === GUIA.length - 1;
+  $('modal-caja').innerHTML =
+    '<div class="guia"><div class="ico">'+g.ico+'</div><h2>'+g.tit+'</h2>' +
+    (g.txt ? '<p>'+g.txt+'</p>' : '') +
+    '<div class="caja">'+g.caja+'</div>' +
+    '<div class="puntos">'+GUIA.map((x,i) => '<i class="'+(i === pasoGuia ? 'sel' : '')+'"></i>').join('')+'</div>' +
+    '<div class="guia-btns">' +
+      (pasoGuia ? '<button id="g-atras">← Atrás</button>' : '') +
+      '<button class="pri" id="g-sig">'+(ultimo ? '¡Entendido! 🚀' : 'Siguiente →')+'</button>' +
+    '</div></div>';
+  $('modal').classList.remove('oculto');
+  const atras = $('g-atras'); if(atras) atras.onclick = () => verManual(pasoGuia - 1);
+  $('g-sig').onclick = () => {
+    if(ultimo){ cerrarModal(); datos.stats.vioManual = true; guardar(); }
+    else verManual(pasoGuia + 1);
+  };
+  vibrar(12);
+}
+
 // ---------- 14. EXTRAS ----------
 function confeti(){
   const c = $('confeti'), g = c.getContext('2d');
@@ -1931,7 +2060,11 @@ $('btn-entrar').onclick = async () => {
   setTimeout(() => $('inicio').classList.add('oculto'), 480);
   if(!datos.stats.bienvenida){
     datos.stats.bienvenida = true; guardar();
-    setTimeout(() => { confeti(); hablar(nombre()+', ya está todo listo. Soy Chaski y desde hoy corro con tus recados. Toca el micrófono y dime qué tienes que hacer.'); aviso('🎙️ Toca el micrófono y di: "mañana a las 8 ir al gimnasio"'); }, 800);
+    setTimeout(() => {
+      confeti();
+      hablar(nombre()+', ya está todo listo. Soy Chaski y desde hoy corro con tus recados.');
+      verManual(0);        // la primera vez, le explicamos cómo funciona
+    }, 900);
   }
   if(!mic) setTimeout(() => aviso('🎙️ Micrófono sin permiso: ⚙️ › "El micrófono no funciona"'), 900);
   revisar();
@@ -1953,6 +2086,7 @@ $('btn-leer').onclick = leerDia;
 $('btn-reloj').onclick = abrirModoReloj;
 $('btn-logros').onclick = verLogros;
 $('btn-historial').onclick = verHistorial;
+$('btn-manual').onclick = () => { abrirHoja(false); verManual(0); };
 $('btn-clima').onclick = () => cargarClima(true);
 
 $('semana').onclick = e => {
@@ -1988,41 +2122,90 @@ const abrirHoja = (si) => { $('hoja').classList.toggle('ver', si); $('velo').cla
 $('btn-ajustes').onclick = () => abrirHoja(true);
 $('velo').onclick = () => abrirHoja(false);
 $('btn-cerrar-hoja').onclick = () => abrirHoja(false);
-$('a-sonido').innerHTML = Object.entries(SONIDOS).map(([k,v]) => '<option value="'+k+'">'+v.nombre+'</option>').join('');
-$('a-sonido').value = datos.cfg.sonido in SONIDOS ? datos.cfg.sonido : 'campana';
+function llenarTonos(){
+  let html = Object.entries(SONIDOS).map(([k,v]) => '<option value="'+k+'">'+v.nombre+'</option>').join('');
+  if(datos.cfg.tonoNombre) html += '<option value="personal">🎵 '+esc(datos.cfg.tonoNombre)+'</option>';
+  $('a-sonido').innerHTML = html;
+  $('a-sonido').value = (datos.cfg.sonido in SONIDOS || datos.cfg.sonido === 'personal') ? datos.cfg.sonido : 'campana';
+  $('btn-tono-archivo').textContent = datos.cfg.tonoNombre ? '🎵 Cambiar mi audio (' + datos.cfg.tonoNombre + ')' : '🎵 Usar una canción o audio mío';
+}
+llenarTonos();
 $('a-apagar').value = datos.cfg.apagar;
 $('a-vol').value = datos.cfg.vol;
 $('a-voz').checked = datos.cfg.voz;
 $('a-vibrar').checked = datos.cfg.vibrar;
 $('a-pantalla').checked = datos.cfg.pantalla;
-$('a-sonido').onchange = e => { datos.cfg.sonido = e.target.value; guardar(); volExtra = 1; SONIDOS[datos.cfg.sonido].tocar(); };
+$('a-sonido').onchange = e => {
+  datos.cfg.sonido = e.target.value; guardar(); volExtra = 1;
+  if(datos.cfg.sonido === 'personal') tocarTonoPersonal();
+  else SONIDOS[datos.cfg.sonido].tocar();
+};
+$('btn-tono-archivo').onclick = () => $('in-tono').click();
+$('in-tono').onchange = e => { elegirTono(e.target.files[0]); e.target.value = ''; };
 $('a-apagar').onchange = e => { datos.cfg.apagar = e.target.value; guardar(); aviso('Listo. Pruébalo con "Probar alarma ahora"'); };
 $('a-vol').onchange = e => { datos.cfg.vol = +e.target.value; guardar(); sonidoAviso(); };
 $('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Listo, '+nombre()+'. Ya puedo hablarte.'); };
 
 // Llena la lista con las voces en español del teléfono
-function llenarVoces(){
+const PAISES = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', VE:'Venezuela', EC:'Ecuador', '419':'Latinoamérica' };
+async function llenarVoces(){
+  await cargarVoces();
   const voces = vocesEspanol(), sel = $('a-voznombre');
-  if(!voces.length){ sel.innerHTML = '<option>No hay voces instaladas</option>'; return; }
-  const paises = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', '419':'Latinoamérica' };
-  sel.innerHTML = voces.map(v => {
-    const p = (v.lang.split(/[-_]/)[1] || '').toUpperCase();
-    const limpio = v.name.replace(/^(Google|Microsoft)\s+/i,'').replace(/\s*\(.*\)/,'');
-    return '<option value="'+esc(v.name)+'">'+esc(limpio)+(paises[p] ? ' · '+paises[p] : '')+'</option>';
+  if(!voces.length){
+    sel.innerHTML = '<option>Voz por defecto del teléfono</option>';
+    return;
+  }
+  sel.innerHTML = voces.map((v, n) => {
+    const p = ((v.lang || '').split(/[-_]/)[1] || '').toUpperCase();
+    // Los nombres técnicos de Android (es-us-x-sfb-local) se muestran como "Voz 1"
+    let limpio = v.name.replace(/^(Google|Microsoft)\s+/i,'').replace(/\s*\(.*\)/,'').trim();
+    if(/^[a-z]{2}[-_][a-z]{2}[-_]/i.test(limpio) || !/[ A-ZÁÉÍÓÚÑ]/.test(limpio)) limpio = 'Voz ' + (n+1);
+    return '<option value="'+esc(v.name)+'">'+esc(limpio)+(PAISES[p] ? ' · '+PAISES[p] : '')+'</option>';
   }).join('');
   const actualVoz = vozElegida();
   if(actualVoz) sel.value = actualVoz.name;
 }
 llenarVoces();
 try{ speechSynthesis.onvoiceschanged = llenarVoces; }catch(e){}
+
+// Ayuda cuando no se escucha la voz
+function ayudaVoces(){
+  const voces = vocesEspanol();
+  $('modal-caja').innerHTML =
+    '<h2>🗣️ Que Chaski te hable</h2>' +
+    '<div class="alerta">Voces en español encontradas: <b>'+voces.length+'</b>'+(voces.length ? '' : '<br>Tu teléfono necesita instalar el español.')+'</div>' +
+    '<ol>' +
+      '<li>Sube el <b>volumen de multimedia</b> (no el del timbre) con el teléfono desbloqueado.</li>' +
+      '<li>Revisa que <b>«Decir la tarea en voz alta»</b> esté encendido aquí en ⚙️.</li>' +
+      (NATIVO ? '<li>Toca el botón de abajo: abre el instalador de voces de Android. Elige <b>Español</b> y descárgalo.</li>' +
+                '<li>Si no abre: <b>Ajustes del teléfono › Accesibilidad › Texto a voz</b> (o <b>Ajustes › Idiomas › Texto a voz</b>). Elige el <b>motor de Google</b> e instala los datos de voz en español.</li>' +
+                '<li>Si falta la app, instala <b>«Servicios de voz de Google»</b> desde Play Store.</li>'
+              : '<li>En el navegador, usa <b>Chrome</b> con internet la primera vez.</li>') +
+      '<li>Vuelve aquí y toca <b>Escuchar cómo te hablará</b>.</li>' +
+    '</ol>' +
+    (NATIVO ? '<button class="btn-sec destacado" id="m-instalar" style="text-align:center">⬇️ Abrir el instalador de voces</button>' : '') +
+    '<button class="btn-sec" id="m-probar" style="text-align:center">🗣️ Probar ahora</button>' +
+    '<button class="cerrar" id="m-cerrar">Entendido</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+  $('m-probar').onclick = () => { probarVoz(); setTimeout(llenarVoces, 1200); };
+  const bi = $('m-instalar');
+  if(bi) bi.onclick = async () => {
+    try{ await TTS.openInstall(); aviso('Elige Español y descárgalo'); }
+    catch(e){ aviso('Ve a Ajustes › Accesibilidad › Texto a voz'); }
+  };
+}
+$('btn-voces-ayuda').onclick = ayudaVoces;
 $('a-vozvel').value = datos.cfg.vozvel || 1;
 $('a-voztono').value = datos.cfg.voztono || 1.05;
 $('a-voznombre').onchange = e => { datos.cfg.voznombre = e.target.value; guardar(); probarVoz(); };
 $('a-vozvel').onchange = e => { datos.cfg.vozvel = +e.target.value; guardar(); probarVoz(); };
 $('a-voztono').onchange = e => { datos.cfg.voztono = +e.target.value; guardar(); probarVoz(); };
 function probarVoz(){
+  if(!datos.cfg.voz){ datos.cfg.voz = true; $('a-voz').checked = true; guardar(); }
   const ejemplo = { texto:'lavar la ropa', nota:'', due:Date.now(), emoji:'🧺' };
   hablar(fraseAlarma(ejemplo, Math.floor(Math.random()*5)));
+  aviso('🗣️ Si no escuchas nada, sube el volumen de multimedia');
 }
 $('btn-probar-voz').onclick = probarVoz;
 $('a-vibrar').onchange = e => { datos.cfg.vibrar = e.target.checked; guardar(); vibrar(100); };
