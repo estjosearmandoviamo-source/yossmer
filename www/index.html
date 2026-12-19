@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0a1a">
-<title>Yossmer · La agenda de Yossmer</title>
+<title>Yossmer · Tu agenda personal</title>
 <style>
   /* ================= COLORES Y TEMAS ================= */
   :root{
@@ -84,7 +84,7 @@
   .resumen p{margin:0;color:var(--suave);font-size:14px;line-height:1.35}
   .racha{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px;border-radius:99px;background:rgba(255,209,102,.12);color:var(--amarillo);font-size:13px;font-weight:700}
   .acciones{display:flex;gap:8px;margin-top:10px}
-  .acciones button{flex:1;padding:11px 4px;border-radius:14px;background:var(--tarjeta);border:1px solid var(--borde);font-size:13px;font-weight:700;transition:transform .15s}
+  .acciones button{flex:1;padding:11px 2px;border-radius:14px;background:var(--tarjeta);border:1px solid var(--borde);font-size:12px;font-weight:700;transition:transform .15s}
   .acciones button:active{transform:scale(.95)}
 
   /* ================= CREAR TAREA ================= */
@@ -255,10 +255,39 @@
   .permisos li{padding:8px 12px;border-radius:99px;background:var(--tarjeta);border:1px solid var(--borde);font-size:13px;transition:.3s}
   .permisos li.si{background:rgba(74,222,128,.15);border-color:rgba(74,222,128,.5);transform:scale(1.06)}
   .permisos li.no{background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.5)}
-  #btn-entrar{padding:17px 34px;border-radius:99px;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--violeta),var(--rosa));box-shadow:0 10px 34px rgba(255,79,163,.4);animation:latido 1.8s infinite}
-  #inicio small{color:var(--suave);margin-top:16px;max-width:320px;line-height:1.4}
+  #paso-nombre,#paso-permisos{display:flex;flex-direction:column;align-items:center;width:100%}
+  #btn-entrar,#btn-siguiente{padding:17px 34px;border-radius:99px;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--violeta),var(--rosa));box-shadow:0 10px 34px rgba(255,79,163,.4);animation:latido 1.8s infinite}
+  #btn-siguiente{animation:none}
+  #inicio small{color:var(--suave);margin-top:16px;max-width:320px;line-height:1.4;text-align:center}
   #inicio.saliendo{animation:salir .5s forwards}
   @keyframes salir{to{opacity:0;transform:scale(1.15)}}
+
+  /* Paso del nombre */
+  .fila-nombre{display:flex;gap:8px;width:100%;max-width:330px;margin:4px 0 16px}
+  .fila-nombre input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid var(--borde);border-radius:16px;padding:15px;font-size:17px;text-align:center;outline:none}
+  .fila-nombre input:focus{border-color:var(--violeta)}
+  .fila-nombre button{width:54px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--rosa),var(--violeta));font-size:22px}
+  .fila-nombre button.escuchando{animation:latido 1s infinite}
+
+  /* Historial */
+  .hstats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  .hstats div{background:rgba(255,255,255,.06);border:1px solid var(--borde);border-radius:14px;padding:10px;text-align:center;font-size:11px;color:var(--suave)}
+  .hstats div b{display:block;font-size:21px;color:var(--texto)}
+  .barras{display:flex;align-items:flex-end;gap:6px;height:96px;margin:6px 0}
+  .barras div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+  .barras i{display:block;width:100%;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--cian),var(--violeta));min-height:4px;animation:crecer .7s cubic-bezier(.2,1.2,.4,1)}
+  @keyframes crecer{from{height:0!important}}
+  .barras small{font-size:10px;color:var(--suave)}
+  .barras b{font-size:11px;color:var(--texto)}
+  .hist-dia{margin:16px 0 7px;font-size:12px;color:var(--cian);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .hist-item{display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:13px;background:rgba(255,255,255,.05);margin-bottom:6px;font-size:14px}
+  .hist-item .he{font-size:19px;flex:none}
+  .hist-item .ht{flex:1;min-width:0;overflow-wrap:anywhere}
+  .hist-item .ht small{display:block;font-size:11px;color:var(--suave)}
+  .hist-item .hh{font-size:11px;color:var(--suave);white-space:nowrap;flex:none}
+  .hist-item.tipo-posp{opacity:.7}
+  .hist-item.tipo-ok{border-left:3px solid var(--verde)}
+  .hist-item.tipo-del{opacity:.6}
 
   #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,30px);opacity:0;z-index:90;max-width:92vw;padding:12px 18px;border-radius:14px;background:#24213f;border:1px solid var(--borde);font-size:14px;transition:.3s;pointer-events:none;text-align:center}
   #toast.ver{opacity:1;transform:translate(-50%,0)}
@@ -273,15 +302,29 @@
 <div id="inicio">
   <div class="campana">🔔</div>
   <h1>Yossmer</h1>
-  <p id="i-hola">Hola, <b>Yossmer</b> 👋<br>Esta es tu agenda personal.<br>Yo me encargo de que no se te olvide nada.</p>
-  <ul class="permisos">
-    <li id="p-sonido">🔊 Sonido</li>
-    <li id="p-notif">🔔 Avisos</li>
-    <li id="p-mic">🎙️ Micrófono</li>
-    <li id="p-ubi">📍 Ubicación</li>
-  </ul>
-  <button id="btn-entrar">¡Empecemos! 🚀</button>
-  <small>Te voy a pedir unos permisos para poder sonar, escucharte y ver el clima. Acepta todos 😉</small>
+  <!-- Paso 1: ¿cómo te llamas? -->
+  <div id="paso-nombre">
+    <p>¡Hola! 👋 Soy tu agenda personal.<br>Antes de empezar… <b>¿cómo te llamas?</b></p>
+    <div class="fila-nombre">
+      <input id="in-primer-nombre" placeholder="Tu nombre" maxlength="20" autocomplete="given-name" autocapitalize="words">
+      <button id="btn-mic-nombre" title="Decir mi nombre">🎙️</button>
+    </div>
+    <button id="btn-siguiente">Continuar →</button>
+    <small>Así te llamo por tu nombre y la agenda se siente tuya. Puedes cambiarlo después en ⚙️.</small>
+  </div>
+
+  <!-- Paso 2: permisos -->
+  <div id="paso-permisos" class="oculto">
+    <p id="i-hola"></p>
+    <ul class="permisos">
+      <li id="p-sonido">🔊 Sonido</li>
+      <li id="p-notif">🔔 Avisos</li>
+      <li id="p-mic">🎙️ Micrófono</li>
+      <li id="p-ubi">📍 Ubicación</li>
+    </ul>
+    <button id="btn-entrar">¡Empecemos! 🚀</button>
+    <small>Te voy a pedir unos permisos para poder sonar, escucharte y ver el clima. Acepta todos 😉</small>
+  </div>
 </div>
 
 <div class="contenedor">
@@ -329,7 +372,8 @@
   </section>
   <div class="acciones">
     <button id="btn-leer">🔊 Mi día</button>
-    <button id="btn-reloj">🕰️ Modo reloj</button>
+    <button id="btn-historial">📜 Historial</button>
+    <button id="btn-reloj">🕰️ Reloj</button>
     <button id="btn-logros">🏆 Logros</button>
   </div>
 
@@ -395,6 +439,14 @@
   <div class="asa"></div>
   <div class="cabeza-hoja"><b>⚙️ Ajustes</b><button id="btn-cerrar-hoja" title="Cerrar">✕</button></div>
   <button class="btn-sec destacado oculto" id="btn-instalar">📲 Instalar Yossmer como app</button>
+
+  <div id="bloque-voz" class="oculto">
+    <h3>🗣️ Abrir con la voz</h3>
+    <p class="nota-ayuda">Puedes abrir la agenda sin tocar el teléfono. Di:<br>
+    <b>«Hey Google, abre Ver Agenda»</b><br>
+    La primera vez el Asistente te pedirá confirmar cuál app es. Después se abre sola.<br>
+    También funciona manteniendo presionado el ícono de Yossmer y tocando <b>Ver agenda</b>.</p>
+  </div>
 
   <h3>👤 Tu nombre</h3>
   <div class="buscador"><input id="in-nombre" maxlength="20" placeholder="Tu nombre"><button class="mini" id="btn-nombre">✔</button></div>
@@ -533,9 +585,10 @@ const Geo   = plugin('Geolocation');          // GPS
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'Yossmer',
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'', nombreElegido:false,
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
-    stats: { xp:0, racha:0, ultimo:'', dias:{}, total:0, logros:[] }
+    stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
+    historial: []
   };
   try{
     // Si existía la versión anterior (Pulso), se recuperan sus tareas
@@ -543,9 +596,9 @@ function cargar(){
     if(guardado && guardado.tareas){
       const cfg = Object.assign(vacio.cfg, guardado.cfg);
       // La versión anterior usaba Ivirgarzama por defecto: se cambia a Cesarzama
-      if(cfg.nombre === 'Josme') cfg.nombre = 'Yossmer';   // corrige el nombre de la versión anterior
       if(cfg.ciudad && cfg.ciudad.nombre === 'Ivirgarzama' && !cfg.ciudad.elegida) cfg.ciudad = vacio.cfg.ciudad;
-      return { tareas: guardado.tareas, cfg, stats: Object.assign(vacio.stats, guardado.stats) };
+      return { tareas: guardado.tareas, cfg, stats: Object.assign(vacio.stats, guardado.stats),
+               historial: Array.isArray(guardado.historial) ? guardado.historial : [] };
     }
   }catch(e){}
   return vacio;
@@ -1301,6 +1354,7 @@ document.querySelectorAll('[data-posponer]').forEach(b => b.onclick = () => {
   const t = actual, min = +b.dataset.posponer; cerrarAlarma();
   if(!t || t.prueba) return;
   t.due = Date.now() + min*60000; t.sonada = false; t.avisoPre = true;
+  registrar('posp', t, min+' min');
   guardar(); render(); aviso('😴 Te aviso de nuevo en '+min+' min');
 });
 
@@ -1360,6 +1414,8 @@ function completar(t, puntual=false){
     do{ d.setDate(d.getDate() + (t.repetir==='dia' ? 1 : 7)); }while(d.getTime() <= Date.now());
     t.due = d.getTime(); t.sonada = false; t.avisoPre = false;
   }
+  registrar('ok', t, puntual ? 'a tiempo 🎯' : '');
+  s.rachaMax = Math.max(s.rachaMax || 0, s.racha || 0);
   guardar(); render(); confeti(); sonidoLogro(); vibrar(60);
   if(Math.floor(s.xp/50) > nivelAntes){ aviso('🏆 ¡Subiste al nivel '+(Math.floor(s.xp/50)+1)+'!'); hablar('¡Felicidades, '+nombre()+'! Subiste de nivel'); }
   else aviso('✨ +10 XP · ¡Bien hecho, '+nombre()+'!');
@@ -1394,6 +1450,7 @@ async function agregar(desdeVoz=false){
   else if(audioQuitar && tarea.audio){ BD.borrar(tarea.id); tarea.audio = false; }
 
   const fueEdicion = !!editandoId;
+  registrar(fueEdicion ? 'edit' : 'nueva', tarea, cuando(due));
   nuevoId = tarea.id; guardar();
   limpiarFormulario();
   diaSel = ymd(new Date(due)); pestana = 'dia';
@@ -1455,7 +1512,113 @@ const FRASES = [
   'Descansa también, te lo ganaste 😌'
 ];
 function fraseDelDia(){ const d = new Date(); return FRASES[(d.getDate() + d.getMonth()*31) % FRASES.length]; }
-const nombre = () => datos.cfg.nombre || 'Yossmer';
+const nombre = () => datos.cfg.nombre || 'campeón';
+
+// ---------- HISTORIAL: se guarda todo lo que haces ----------
+// tipo: 'ok' cumplida · 'posp' pospuesta · 'nueva' agendada · 'del' borrada · 'edit' editada
+function registrar(tipo, t, extra){
+  if(!Array.isArray(datos.historial)) datos.historial = [];
+  datos.historial.unshift({ t:Date.now(), tipo, texto:t.texto, emoji:t.emoji || '⏰', extra:extra || '', due:t.due || 0 });
+  if(datos.historial.length > 400) datos.historial.length = 400;   // guarda los últimos 400
+}
+
+// Cuenta cuántos días seguidos se cumplió algo (racha más larga de la historia)
+function calcularRachaMax(){
+  const dias = Object.keys(datos.stats.dias || {}).filter(k => datos.stats.dias[k] > 0).sort();
+  let mejor = 0, seguidos = 0, anterior = null;
+  dias.forEach(k => {
+    const d = new Date(k + 'T12:00');
+    if(anterior && Math.round((d - anterior)/86400000) === 1) seguidos++;
+    else seguidos = 1;
+    anterior = d;
+    if(seguidos > mejor) mejor = seguidos;
+  });
+  return mejor;
+}
+
+const TIPOS = { ok:['✅','Cumplida'], posp:['😴','Pospuesta'], nueva:['📝','Agendada'], del:['🗑️','Borrada'], edit:['✏️','Editada'] };
+let filtroHist = '';
+
+function verHistorial(){
+  const s2 = datos.stats;
+  s2.rachaMax = Math.max(s2.rachaMax || 0, calcularRachaMax());
+  // Barras de los últimos 7 días
+  const hoy = new Date();
+  let barras = '', tope = 1;
+  const dias7 = [];
+  for(let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(hoy.getDate() - i);
+    const n = (s2.dias || {})[ymd(d)] || 0;
+    dias7.push([d, n]); if(n > tope) tope = n;
+  }
+  dias7.forEach(([d, n]) => {
+    barras += '<div><b>'+(n || '')+'</b><i style="height:'+Math.round(n/tope*100)+'%"></i><small>'+DIAS[d.getDay()]+'</small></div>';
+  });
+  // Mejor día de la semana
+  const porDia = [0,0,0,0,0,0,0];
+  Object.keys(s2.dias || {}).forEach(k => { porDia[new Date(k+'T12:00').getDay()] += s2.dias[k]; });
+  const mejorDia = porDia.indexOf(Math.max(...porDia));
+
+  $('modal-caja').innerHTML =
+    '<h2>📜 Tu historial</h2>' +
+    '<p class="nota-ayuda">Todo lo que has hecho con la agenda, '+esc(nombre())+'.</p>' +
+    '<div class="hstats">' +
+      '<div><b>'+(s2.total || 0)+'</b>tareas cumplidas</div>' +
+      '<div><b>'+(s2.xp || 0)+'</b>puntos XP</div>' +
+      '<div><b>🔥 '+(s2.rachaMax || 0)+'</b>mejor racha de días</div>' +
+      '<div><b>'+(Math.max(...porDia) ? DIAS_L[mejorDia] : '—')+'</b>tu día más productivo</div>' +
+    '</div>' +
+    '<h3 style="font-size:13px;color:var(--suave);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.8px">Últimos 7 días</h3>' +
+    '<div class="barras">'+barras+'</div>' +
+    '<div class="buscador"><input id="h-buscar" placeholder="Buscar en el historial…" value="'+esc(filtroHist)+'"><button class="mini" id="h-exportar" title="Guardar historial">💾</button></div>' +
+    '<div id="h-lista"></div>' +
+    '<button class="cerrar" id="m-cerrar">Cerrar</button>';
+  $('modal').classList.remove('oculto');
+  pintarHistorial();
+  $('m-cerrar').onclick = cerrarModal;
+  $('h-exportar').onclick = exportarHistorial;
+  $('h-buscar').addEventListener('input', e => { filtroHist = e.target.value; pintarHistorial(); });
+}
+
+function pintarHistorial(){
+  const caja = $('h-lista'); if(!caja) return;
+  const busca = filtroHist.trim().toLowerCase();
+  const lista = (datos.historial || []).filter(h => !busca || h.texto.toLowerCase().includes(busca) || (TIPOS[h.tipo] || ['',''])[1].toLowerCase().includes(busca));
+  if(!lista.length){
+    caja.innerHTML = '<div class="vacio"><div>'+(busca ? '🔍' : '🌱')+'</div>'+(busca ? 'Nada con esa palabra' : 'Aquí aparecerá todo lo que hagas.<br>¡Agenda tu primera tarea!')+'</div>';
+    return;
+  }
+  let html = '', diaActual = '';
+  lista.slice(0, 150).forEach(h => {
+    const d = new Date(h.t), k = ymd(d);
+    if(k !== diaActual){
+      diaActual = k;
+      const hoy = ymd(new Date()), ayer = new Date(); ayer.setDate(ayer.getDate()-1);
+      html += '<div class="hist-dia">'+(k === hoy ? 'Hoy' : k === ymd(ayer) ? 'Ayer' : DIAS_L[d.getDay()]+' '+d.getDate()+' de '+MESES_L[d.getMonth()])+'</div>';
+    }
+    const tp = TIPOS[h.tipo] || ['•',''];
+    html += '<div class="hist-item tipo-'+h.tipo+'"><span class="he">'+h.emoji+'</span>' +
+            '<span class="ht">'+esc(h.texto)+'<small>'+tp[0]+' '+tp[1]+(h.extra ? ' · '+esc(h.extra) : '')+'</small></span>' +
+            '<span class="hh">'+hhmm(d)+'</span></div>';
+  });
+  if(lista.length > 150) html += '<p class="nota-ayuda">… y '+(lista.length-150)+' más. Usa el buscador 🔍</p>';
+  caja.innerHTML = html;
+}
+
+function exportarHistorial(){
+  const l = datos.historial || [];
+  if(!l.length){ aviso('Todavía no hay historial'); return; }
+  let txt = 'HISTORIAL DE ' + nombre().toUpperCase() + ' · Yossmer\n';
+  txt += 'Generado el ' + new Date().toLocaleString('es-BO') + '\n';
+  txt += 'Tareas cumplidas: ' + (datos.stats.total||0) + ' · XP: ' + (datos.stats.xp||0) + ' · Mejor racha: ' + (datos.stats.rachaMax||0) + ' días\n';
+  txt += '------------------------------------------\n';
+  l.forEach(h => {
+    const d = new Date(h.t), tp = TIPOS[h.tipo] || ['',''];
+    txt += ymd(d)+' '+hhmm(d)+'  '+tp[1].padEnd(10)+' '+h.emoji+' '+h.texto+(h.extra ? ' ('+h.extra+')' : '')+'\n';
+  });
+  descargar('Historial-'+nombre()+'-'+ymd(new Date())+'.txt', txt, 'text/plain');
+  aviso('💾 Historial guardado');
+}
 
 // ---------- 12. DIBUJAR LA PANTALLA ----------
 let pestana = 'dia', diaSel = ymd(new Date());
@@ -1620,6 +1783,56 @@ function marcar(id, ok){
   li.textContent = li.textContent.replace(/ [✅⚠️]+$/,'') + (ok ? ' ✅' : ' ⚠️');
 }
 const espera = ms => new Promise(r => setTimeout(r, ms));
+
+// Deja el nombre bien escrito: "juan carlos" -> "Juan Carlos"
+function arreglarNombre(txt){
+  return txt.replace(/[^\p{L}\p{M} '-]/gu,'').replace(/\s+/g,' ').trim().slice(0,20).trim()
+            .split(' ').map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+}
+
+// Muestra el paso 2 (permisos) con el saludo personalizado
+function pasarAPermisos(){
+  $('i-hola').innerHTML = '¡Mucho gusto, <b>'+esc(nombre())+'</b>! 🎉<br>Esta es tu agenda personal.<br>Yo me encargo de que no se te olvide nada.';
+  $('paso-nombre').classList.add('oculto');
+  $('paso-permisos').classList.remove('oculto');
+}
+
+function guardarPrimerNombre(){
+  const n = arreglarNombre($('in-primer-nombre').value);
+  if(n.length < 2){ sacudir($('in-primer-nombre')); aviso('✏️ Escribe tu nombre para continuar'); return; }
+  datos.cfg.nombre = n; datos.cfg.nombreElegido = true; guardar();
+  audio(); sonidoLogro(); vibrar(50); confeti();
+  hablar('¡Hola, '+n+'! Mucho gusto.');
+  render(); pasarAPermisos();
+}
+
+// Decir el nombre en voz alta
+async function dictarNombre(){
+  const btn = $('btn-mic-nombre');
+  audio();
+  if(NATIVO){
+    try{
+      if((await pedirMicrofono()) !== 'ok'){ aviso('🎙️ Permite el micrófono o escribe tu nombre'); return; }
+      btn.classList.add('escuchando');
+      const r = await Voz.start({ language:'es-BO', maxResults:1, prompt:'Di tu nombre…', popup:true, partialResults:false });
+      if(r && r.matches && r.matches[0]) $('in-primer-nombre').value = arreglarNombre(r.matches[0]);
+    }catch(e){ aviso('🎙️ No te escuché, escribe tu nombre'); }
+    btn.classList.remove('escuchando'); return;
+  }
+  if(!Reconocer || !navigator.onLine){ aviso('🎙️ Escribe tu nombre aquí'); return; }
+  try{
+    const o = new Reconocer();
+    o.lang = 'es-BO'; o.interimResults = false; o.continuous = false;
+    o.onresult = e => { $('in-primer-nombre').value = arreglarNombre(e.results[0][0].transcript); };
+    o.onend = () => btn.classList.remove('escuchando');
+    o.onerror = () => { btn.classList.remove('escuchando'); aviso('🎙️ No te escuché, escribe tu nombre'); };
+    btn.classList.add('escuchando'); o.start();
+  }catch(e){ btn.classList.remove('escuchando'); }
+}
+
+$('btn-siguiente').onclick = guardarPrimerNombre;
+$('in-primer-nombre').addEventListener('keydown', e => { if(e.key === 'Enter') guardarPrimerNombre(); });
+$('btn-mic-nombre').onclick = dictarNombre;
 $('btn-entrar').onclick = async () => {
   $('btn-entrar').disabled = true;
   audio(); sonidoLogro(); vibrar(60);
@@ -1654,7 +1867,10 @@ $('btn-entrar').onclick = async () => {
   await espera(650);
   $('inicio').classList.add('saliendo');
   setTimeout(() => $('inicio').classList.add('oculto'), 480);
-  if(!datos.stats.bienvenida){ datos.stats.bienvenida = true; guardar(); setTimeout(() => { confeti(); hablar('¡Hola, '+nombre()+'! Bienvenido a tu agenda. Dime qué tienes que hacer y yo te lo recuerdo.'); }, 700); }
+  if(!datos.stats.bienvenida){
+    datos.stats.bienvenida = true; guardar();
+    setTimeout(() => { confeti(); hablar(nombre()+', ya está todo listo. Toca el micrófono y dime qué tienes que hacer.'); aviso('🎙️ Toca el micrófono y di: "mañana a las 8 ir al gimnasio"'); }, 800);
+  }
   if(!mic) setTimeout(() => aviso('🎙️ Micrófono sin permiso: ⚙️ › "El micrófono no funciona"'), 900);
   revisar();
 };
@@ -1674,6 +1890,7 @@ $('btn-rec-borrar').onclick = () => { audioNuevo = null; audioQuitar = true; pin
 $('btn-leer').onclick = leerDia;
 $('btn-reloj').onclick = abrirModoReloj;
 $('btn-logros').onclick = verLogros;
+$('btn-historial').onclick = verHistorial;
 $('btn-clima').onclick = () => cargarClima(true);
 
 $('semana').onclick = e => {
@@ -1696,6 +1913,7 @@ $('lista').onclick = e => {
     const li = el.closest('li'); li.style.transition = '.3s'; li.style.opacity = 0; li.style.transform = 'translateX(60px)';
     setTimeout(() => {
       if(t.audio) BD.borrar(id);
+      if(!t.hecha) registrar('del', t);
       datos.tareas = datos.tareas.filter(x => x.id !== id);
       if(editandoId === id) limpiarFormulario();
       guardar(); render(); aviso('🗑 Tarea borrada');
@@ -1736,10 +1954,12 @@ $('btn-pedir-mic').onclick = async () => {
 $('btn-ayuda-mic').onclick = async () => ayudaMic(!window.isSecureContext ? 'inseguro' : (await permisoMic()) === 'denied' ? 'NotAllowedError' : '');
 $('btn-buscar-ciudad').onclick = buscarCiudad;
 $('in-ciudad').addEventListener('keydown', e => { if(e.key === 'Enter') buscarCiudad(); });
-$('in-nombre').value = nombre();
+$('in-nombre').value = datos.cfg.nombre || '';
 $('btn-nombre').onclick = () => {
-  const n = $('in-nombre').value.trim(); if(!n){ sacudir($('in-nombre')); return; }
-  datos.cfg.nombre = n; guardar(); render(); aviso('👋 ¡Hola, '+n+'!'); hablar('Hola, '+n);
+  const n = arreglarNombre($('in-nombre').value);
+  if(n.length < 2){ sacudir($('in-nombre')); aviso('Escribe un nombre válido'); return; }
+  datos.cfg.nombre = n; datos.cfg.nombreElegido = true; guardar(); render();
+  $('in-nombre').value = n; aviso('👋 ¡Hola, '+n+'!'); hablar('Hola, '+n);
 };
 $('btn-gps').onclick = () => usarGPS(false);
 $('btn-coords').onclick = usarCoordenadas;
@@ -1797,11 +2017,16 @@ addEventListener('online', () => cargarClima(true));
 // ---------- 17. ARRANCAR ----------
 aplicarTema();
 pintarLugar();
+// ¿Ya sé tu nombre? Entonces saltamos la presentación
+if(datos.cfg.nombreElegido) pasarAPermisos();
+else setTimeout(() => $('in-primer-nombre').focus(), 400);
+
 if(NATIVO){
   $('bloque-nativo').classList.remove('oculto');
   $('bloque-web').classList.add('oculto');
-  // Si ya diste los permisos antes, entra sola
-  Notis.checkPermissions().then(p => { if(p.display === 'granted') $('btn-entrar').click(); }).catch(()=>{});
+  $('bloque-voz').classList.remove('oculto');
+  // Si ya te conozco y diste los permisos, entra sola
+  Notis.checkPermissions().then(p => { if(p.display === 'granted' && datos.cfg.nombreElegido) $('btn-entrar').click(); }).catch(()=>{});
   // Al tocar una notificación, se abre la app y suena la alarma de esa tarea
   Notis.addListener('localNotificationActionPerformed', () => { revisar(); render(); });
 }

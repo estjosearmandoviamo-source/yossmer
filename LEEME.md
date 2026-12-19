@@ -21,7 +21,8 @@ GitHub compila la app por ti, gratis. Solo subes esta carpeta.
 3. Si Play Protect avisa, toca **Más detalles › Instalar de todas formas** (pasa con toda app que no viene de Play Store).
 
 ## 4. Primera vez que abres Yossmer
-- Toca **Activar todo y entrar**: pedirá notificaciones, micrófono y ubicación. Acepta todo.
+- Te pregunta **tu nombre** y la agenda se adapta a ti.
+- Después pedirá los permisos: pedirá notificaciones, micrófono y ubicación. Acepta todo.
 - Para que las alarmas nunca fallen: **Ajustes del teléfono › Apps › Yossmer › Batería › Sin restricciones** y activa **Inicio automático** si existe.
 - Prueba en ⚙️ › **"Probar con la app cerrada"**: cierra Yossmer y en 1 minuto debe sonar.
 
@@ -30,3 +31,7 @@ Entra a la ejecución, toca el paso en rojo y copia el error. Pásaselo a Claude
 
 ## Para cambiar la app después
 Reemplaza `www/index.html` en GitHub. Se vuelve a compilar sola y sale un APK nuevo.
+
+## Abrir la agenda con la voz
+Di: **«Hey Google, abre Ver Agenda»**. La primera vez el Asistente pide confirmar cuál app es.
+También aparece al mantener presionado el ícono de Yossmer.

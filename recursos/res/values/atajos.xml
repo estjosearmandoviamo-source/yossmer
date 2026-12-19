@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atajo_corto">Ver agenda</string>
+    <string name="atajo_largo">Ver mi agenda de hoy</string>
+    <string name="alias_ver_agenda">Ver Agenda</string>
+</resources>
