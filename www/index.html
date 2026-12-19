@@ -467,6 +467,10 @@
   </div>
   <div class="ajuste">Volumen <input type="range" id="a-vol" min="0.1" max="1" step="0.05"></div>
   <div class="ajuste">Decir la tarea en voz alta <label class="interruptor"><input type="checkbox" id="a-voz"><i></i></label></div>
+  <div class="ajuste">¿Qué voz? <select id="a-voznombre"></select></div>
+  <div class="ajuste">Velocidad al hablar <input type="range" id="a-vozvel" min="0.6" max="1.3" step="0.05"></div>
+  <div class="ajuste">Tono de la voz <input type="range" id="a-voztono" min="0.6" max="1.5" step="0.05"></div>
+  <button class="btn-sec" id="btn-probar-voz">🗣️ Escuchar cómo te hablará</button>
   <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
   <div class="ajuste">Mantener pantalla encendida <label class="interruptor"><input type="checkbox" id="a-pantalla"><i></i></label></div>
   <button class="btn-sec" id="btn-probar">🔊 Probar alarma ahora</button>
@@ -585,7 +589,7 @@ const Geo   = plugin('Geolocation');          // GPS
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'', nombreElegido:false,
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, voztono:1.05,
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -798,14 +802,28 @@ const sonidoAviso = () => { nota(988,0,0.25,'sine',0.3); nota(1319,0.18,0.5,'sin
 const sonidoFanfarria = () => [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64],[1319,.8]].forEach(([f,t])=>{ nota(f,t,0.45,'triangle',0.3); nota(f/2,t,0.45,'sine',0.15); });
 const sonidoError = () => nota(220,0,0.3,'square',0.15,140);
 
+// Busca las voces en español que tenga el teléfono
+function vocesEspanol(){
+  try{ return speechSynthesis.getVoices().filter(v => (v.lang||'').toLowerCase().startsWith('es')); }
+  catch(e){ return []; }
+}
+// Elige la voz: la que guardaste, o la mejor en español latino
+function vozElegida(){
+  const voces = vocesEspanol();
+  if(!voces.length) return null;
+  return voces.find(v => v.name === datos.cfg.voznombre)
+      || voces.find(v => /es[-_](BO|419|MX|US|AR|CO|PE|CL)/i.test(v.lang))
+      || voces[0];
+}
 function hablar(txt){
   try{
     if(!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(txt);
     u.lang = 'es-ES'; u.volume = datos.cfg.vol;
-    const voces = speechSynthesis.getVoices();
-    const voz = voces.find(v => /es[-_](BO|419|MX|US|AR|CO|PE)/i.test(v.lang)) || voces.find(v => (v.lang||'').toLowerCase().startsWith('es'));
-    if(voz) u.voice = voz;
+    u.rate = datos.cfg.vozvel || 1;        // velocidad
+    u.pitch = datos.cfg.voztono || 1;      // tono (grave o agudo)
+    const voz = vozElegida();
+    if(voz){ u.voice = voz; u.lang = voz.lang; }
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -1289,14 +1307,13 @@ function tocarVuelta(){
   vibrar([500,200,500,200,900]);
   if(sonandoAudio && !sonandoAudio.paused && !sonandoAudio.ended) return;   // deja terminar tu mensaje
   volExtra = Math.min(1, 0.45 + vueltas*0.15);
-  if(actual.audio && vueltas % 2 === 1){
+  const turnoDeHablar = vueltas % 2 === 1;        // una vuelta suena el tono, la otra te habla
+  if(actual.audio && turnoDeHablar){
     BD.tomar(actual.id).then(b => { if(b && actual) reproducir(b); }).catch(()=>{});
+  } else if(datos.cfg.voz && !actual.prueba && turnoDeHablar){
+    hablar(fraseAlarma(actual, Math.floor(vueltas/2)));
   } else {
     (SONIDOS[datos.cfg.sonido] || SONIDOS.campana).tocar();
-    if(datos.cfg.voz && !actual.audio && vueltas % 4 === 1){
-      const c = climaEn(Date.now());
-      hablar(nombre() + ', es hora de: ' + actual.texto + (c && c.lluvia >= 50 ? '. Ojo, puede llover.' : ''));
-    }
   }
   vueltas++;
 }
@@ -1536,6 +1553,44 @@ function calcularRachaMax(){
   return mejor;
 }
 
+// ---------- HABLAR BONITO: convierte la tarea en una frase natural ----------
+// "lavar las ropas" -> "José, es hora de lavar las ropas"
+const NO_VERBOS = /^(lugar|hogar|mujer|taller|ayer|mayor|menor|peor|mejor|doctor|color|señor|sabor|calor|dolor|favor|motor|valor|flor|mar|bar|par|sur|ser|ver|char)$/i;
+const VERBOS_CORTOS = /^(ir|ver|dar|ser|oir|oír|irme|irse|verme|verlo|darle|darme)$/i;
+function esVerbo(txt){
+  const p = (txt.trim().split(/\s+/)[0] || '').toLowerCase();
+  if(VERBOS_CORTOS.test(p)) return true;
+  return p.length > 3 && /(ar|er|ir|arse|erse|irse|arme|erme|irme|arlo|arla|arles?)$/.test(p) && !NO_VERBOS.test(p);
+}
+const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
+
+// Arma lo que te dirá la alarma. Cambia la frase en cada repetición para que no canse.
+function fraseAlarma(t, vuelta){
+  const n = nombre(), tarea = t.texto.trim(), q = minus(tarea);
+  const frases = esVerbo(tarea) ? [
+    n + ', es hora de ' + q + '.',
+    '¡' + n + '! Ya toca ' + q + '. ¡Vamos!',
+    'Oye ' + n + ', no te olvides: tienes que ' + q + '.',
+    n + ', llegó el momento de ' + q + '. ¡Tú puedes!',
+    'Atención ' + n + '. Toca ' + q + ' ahora mismo.'
+  ] : [
+    n + ', recuerda: ' + tarea + '.',
+    '¡' + n + '! Tienes ' + q + ' justo ahora.',
+    'Oye ' + n + ', no te olvides: ' + tarea + '.',
+    n + ', ya es la hora. ' + tarea + '. ¡Ánimo!'
+  ];
+  let f = frases[Math.abs(vuelta) % frases.length];
+  if(t.nota) f += ' ' + t.nota.charAt(0).toUpperCase() + t.nota.slice(1) + '.';
+  const tarde = Math.round((Date.now() - t.due)/60000);
+  if(tarde >= 10) f += ' Ya se te pasó por ' + tarde + ' minutos, pero aún estás a tiempo.';
+  const c = climaEn(Date.now());
+  if(c){
+    if(c.lluvia >= 60) f += ' Ojo, puede llover: lleva paraguas.';
+    else if(c.temp >= 33) f += ' Hace mucho calor afuera, lleva agua.';
+  }
+  return f;
+}
+
 const TIPOS = { ok:['✅','Cumplida'], posp:['😴','Pospuesta'], nueva:['📝','Agendada'], del:['🗑️','Borrada'], edit:['✏️','Editada'] };
 let filtroHist = '';
 
@@ -1722,9 +1777,16 @@ function leerDia(){
     txt += 'En '+clima.lugar+' hoy hay una máxima de '+Math.round(dd.temperature_2m_max[0])+' grados';
     txt += dd.precipitation_probability_max[0] >= 50 ? ', y puede llover, lleva paraguas. ' : '. ';
   }
-  if(!l.length) txt += 'No tienes tareas pendientes para hoy. ¡Disfruta tu día!';
-  else txt += 'Tienes '+l.length+(l.length === 1 ? ' tarea' : ' tareas')+'. ' +
-    l.map(t => (t.due < Date.now() ? 'Pendiente: ' : 'A las '+hhmm(new Date(t.due))+', ') + t.texto).join('. ') + '. ¡Tú puedes!';
+  if(!l.length) txt += 'No tienes nada pendiente para hoy. ¡Disfruta tu día!';
+  else{
+    txt += 'Hoy tienes '+l.length+(l.length === 1 ? ' cosa por hacer. ' : ' cosas por hacer. ');
+    txt += l.map(t => {
+      const q = minus(t.texto.trim());
+      const cuandoTxt = t.due < Date.now() ? 'Tienes pendiente ' : 'A las ' + hhmm(new Date(t.due)) + ', ';
+      return cuandoTxt + (esVerbo(t.texto) && t.due >= Date.now() ? 'toca ' + q : q);
+    }).join('. ') + '. ';
+    txt += '¡Tú puedes, '+nombre()+'!';
+  }
   hablar(txt); aviso('🔊 Leyendo tu día…');
 }
 
@@ -1936,7 +1998,33 @@ $('a-pantalla').checked = datos.cfg.pantalla;
 $('a-sonido').onchange = e => { datos.cfg.sonido = e.target.value; guardar(); volExtra = 1; SONIDOS[datos.cfg.sonido].tocar(); };
 $('a-apagar').onchange = e => { datos.cfg.apagar = e.target.value; guardar(); aviso('Listo. Pruébalo con "Probar alarma ahora"'); };
 $('a-vol').onchange = e => { datos.cfg.vol = +e.target.value; guardar(); sonidoAviso(); };
-$('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Voz activada'); };
+$('a-voz').onchange = e => { datos.cfg.voz = e.target.checked; guardar(); if(e.target.checked) hablar('Listo, '+nombre()+'. Ya puedo hablarte.'); };
+
+// Llena la lista con las voces en español del teléfono
+function llenarVoces(){
+  const voces = vocesEspanol(), sel = $('a-voznombre');
+  if(!voces.length){ sel.innerHTML = '<option>No hay voces instaladas</option>'; return; }
+  const paises = { ES:'España', MX:'México', US:'EE.UU.', AR:'Argentina', CO:'Colombia', PE:'Perú', CL:'Chile', BO:'Bolivia', '419':'Latinoamérica' };
+  sel.innerHTML = voces.map(v => {
+    const p = (v.lang.split(/[-_]/)[1] || '').toUpperCase();
+    const limpio = v.name.replace(/^(Google|Microsoft)\s+/i,'').replace(/\s*\(.*\)/,'');
+    return '<option value="'+esc(v.name)+'">'+esc(limpio)+(paises[p] ? ' · '+paises[p] : '')+'</option>';
+  }).join('');
+  const actualVoz = vozElegida();
+  if(actualVoz) sel.value = actualVoz.name;
+}
+llenarVoces();
+try{ speechSynthesis.onvoiceschanged = llenarVoces; }catch(e){}
+$('a-vozvel').value = datos.cfg.vozvel || 1;
+$('a-voztono').value = datos.cfg.voztono || 1.05;
+$('a-voznombre').onchange = e => { datos.cfg.voznombre = e.target.value; guardar(); probarVoz(); };
+$('a-vozvel').onchange = e => { datos.cfg.vozvel = +e.target.value; guardar(); probarVoz(); };
+$('a-voztono').onchange = e => { datos.cfg.voztono = +e.target.value; guardar(); probarVoz(); };
+function probarVoz(){
+  const ejemplo = { texto:'lavar la ropa', nota:'', due:Date.now(), emoji:'🧺' };
+  hablar(fraseAlarma(ejemplo, Math.floor(Math.random()*5)));
+}
+$('btn-probar-voz').onclick = probarVoz;
 $('a-vibrar').onchange = e => { datos.cfg.vibrar = e.target.checked; guardar(); vibrar(100); };
 $('a-pantalla').onchange = e => { datos.cfg.pantalla = e.target.checked; guardar();
   if(e.target.checked) pantallaEncendida(); else if(candado){ candado.release(); candado = null; } };
