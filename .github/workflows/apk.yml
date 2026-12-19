@@ -61,6 +61,14 @@ jobs:
           name: Chaski-APK
           path: Chaski.apk
 
+      - name: Quitar versiones anteriores del enlace
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ultima --json assets -q '.assets[].name' 2>/dev/null \
+            | grep -v '^Chaski.apk$' \
+            | while read -r viejo; do gh release delete-asset ultima "$viejo" -y || true; done
+
       - name: Publicar descarga directa
         uses: softprops/action-gh-release@v2
         with:
