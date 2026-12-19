@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0a1a">
-<title>Yossmer · Tu agenda personal</title>
+<title>Chaski · Tu agenda personal</title>
 <style>
   /* ================= COLORES Y TEMAS ================= */
   :root{
@@ -300,17 +300,17 @@
 
 <!-- ============ PANTALLA DE INICIO: pide los permisos ============ -->
 <div id="inicio">
-  <div class="campana">🔔</div>
-  <h1>Yossmer</h1>
+  <div class="campana">🏃</div>
+  <h1>Chaski</h1>
   <!-- Paso 1: ¿cómo te llamas? -->
   <div id="paso-nombre">
-    <p>¡Hola! 👋 Soy tu agenda personal.<br>Antes de empezar… <b>¿cómo te llamas?</b></p>
+    <p>¡Hola! 👋 Soy <b>Chaski</b>, tu agenda personal.<br>Antes de empezar… <b>¿cómo te llamas?</b></p>
     <div class="fila-nombre">
       <input id="in-primer-nombre" placeholder="Tu nombre" maxlength="20" autocomplete="given-name" autocapitalize="words">
       <button id="btn-mic-nombre" title="Decir mi nombre">🎙️</button>
     </div>
     <button id="btn-siguiente">Continuar →</button>
-    <small>Así te llamo por tu nombre y la agenda se siente tuya. Puedes cambiarlo después en ⚙️.</small>
+    <small>Los <b>chaskis</b> eran los mensajeros que corrían por los caminos del Tawantinsuyu llevando recados. Yo hago lo mismo contigo. 🏃</small>
   </div>
 
   <!-- Paso 2: permisos -->
@@ -329,7 +329,7 @@
 
 <div class="contenedor">
   <header>
-    <div class="logo"><span class="punto"></span><span class="nombre">Yossmer</span></div>
+    <div class="logo"><span class="punto"></span><span class="nombre">Chaski</span></div>
     <div class="nivel">
       <b id="t-nivel">Nivel 1</b> · <span id="t-xp">0 XP</span>
       <div class="barra-xp"><div id="barra-xp" style="width:0%"></div></div>
@@ -438,14 +438,14 @@
 <div class="hoja" id="hoja">
   <div class="asa"></div>
   <div class="cabeza-hoja"><b>⚙️ Ajustes</b><button id="btn-cerrar-hoja" title="Cerrar">✕</button></div>
-  <button class="btn-sec destacado oculto" id="btn-instalar">📲 Instalar Yossmer como app</button>
+  <button class="btn-sec destacado oculto" id="btn-instalar">📲 Instalar Chaski como app</button>
 
   <div id="bloque-voz" class="oculto">
     <h3>🗣️ Abrir con la voz</h3>
     <p class="nota-ayuda">Puedes abrir la agenda sin tocar el teléfono. Di:<br>
     <b>«Hey Google, abre Ver Agenda»</b><br>
     La primera vez el Asistente te pedirá confirmar cuál app es. Después se abre sola.<br>
-    También funciona manteniendo presionado el ícono de Yossmer y tocando <b>Ver agenda</b>.</p>
+    También funciona manteniendo presionado el ícono de Chaski y tocando <b>Ver agenda</b>.</p>
   </div>
 
   <h3>👤 Tu nombre</h3>
@@ -502,16 +502,16 @@
 
   <div id="bloque-nativo" class="oculto">
     <h3>🔋 Para que la alarma nunca falle</h3>
-    <p class="nota-ayuda">✅ Yossmer programa tus alarmas en el teléfono: suenan aunque cierres la app o se apague la pantalla.<br>
+    <p class="nota-ayuda">✅ Chaski programa tus alarmas en el teléfono: suenan aunque cierres la app o se apague la pantalla.<br>
     Algunos teléfonos (Xiaomi, Realme, Oppo, Samsung) las bloquean para ahorrar batería. Haz esto una sola vez:<br>
-    1. <b>Ajustes › Apps › Yossmer › Batería › Sin restricciones</b>.<br>
+    1. <b>Ajustes › Apps › Chaski › Batería › Sin restricciones</b>.<br>
     2. Si existe, activa <b>Inicio automático</b>.<br>
-    3. En <b>Notificaciones › Alarmas de Yossmer</b>: sonido activado y "Mostrar en pantalla".</p>
+    3. En <b>Notificaciones › Alarmas de Chaski</b>: sonido activado y "Mostrar en pantalla".</p>
     <button class="btn-sec" id="btn-prueba-cerrada">⏱️ Probar con la app cerrada (suena en 1 minuto)</button>
   </div>
   <div id="bloque-web">
   <h3>Que suene aunque cierres la app</h3>
-  <p class="nota-ayuda">Yossmer suena mientras está abierta. Como respaldo con la app cerrada, envía tus tareas al calendario del teléfono: el archivo se abre con Google Calendar y guarda las alarmas allí.</p>
+  <p class="nota-ayuda">Chaski suena mientras está abierta. Como respaldo con la app cerrada, envía tus tareas al calendario del teléfono: el archivo se abre con Google Calendar y guarda las alarmas allí.</p>
   <button class="btn-sec" id="btn-ics">📅 Enviar tareas al calendario del teléfono</button>
 
   <h3>Mis datos</h3>
@@ -567,7 +567,7 @@
    usan internet; lo demás funciona sin conexión.
    ================================================================= */
 const $ = id => document.getElementById(id);
-const CLAVE = 'yossmer_v1';
+const CLAVE = 'chaski_v1';
 const TITULO = document.title;
 const ES_WEB = location.protocol.startsWith('http');
 
@@ -592,7 +592,7 @@ function cargar(){
   };
   try{
     // Si existía la versión anterior (Pulso), se recuperan sus tareas
-    const guardado = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('pulso_v1'));
+    const guardado = JSON.parse(localStorage.getItem(CLAVE) || localStorage.getItem('yossmer_v1') || localStorage.getItem('pulso_v1'));
     if(guardado && guardado.tareas){
       const cfg = Object.assign(vacio.cfg, guardado.cfg);
       // La versión anterior usaba Ivirgarzama por defecto: se cambia a Cesarzama
@@ -614,7 +614,7 @@ const BD = {
   conexion: null,
   abrir(){
     if(!this.conexion) this.conexion = new Promise((ok, mal) => {
-      const r = indexedDB.open('yossmer_audios', 1);
+      const r = indexedDB.open('chaski_audios', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('audios');
       r.onsuccess = () => ok(r.result);
       r.onerror = () => mal(r.error);
@@ -858,7 +858,7 @@ async function pintarEstadoMic(){
     'Grabar mensajes: ' + (window.MediaRecorder && window.isSecureContext ? '✅ disponible sin internet' : '❌ no disponible así')
   ];
   if(NATIVO) lineas.unshift('📱 App instalada');
-  if(!window.isSecureContext) lineas.push('⚠️ Abriste Yossmer de una forma que bloquea el micrófono');
+  if(!window.isSecureContext) lineas.push('⚠️ Abriste Chaski de una forma que bloquea el micrófono');
   $('estado-mic').innerHTML = lineas.join('<br>');
   return p;
 }
@@ -878,15 +878,15 @@ function ayudaMic(motivo){
   $('modal-caja').innerHTML =
     '<h2>🎙️ Arreglar el micrófono</h2>' +
     (causas[motivo] ? '<div class="alerta">'+causas[motivo]+'</div>' : '') +
-    (NATIVO ? '<ol><li>Abre <b>Ajustes del teléfono › Apps › Yossmer › Permisos › Micrófono</b> y elige <b>Permitir</b>.</li>' +
+    (NATIVO ? '<ol><li>Abre <b>Ajustes del teléfono › Apps › Chaski › Permisos › Micrófono</b> y elige <b>Permitir</b>.</li>' +
       '<li>El dictado usa la app de <b>Google</b>: revisa que esté instalada y actualizada.</li>' +
       '<li>Sin internet, descarga el idioma español en <b>Ajustes › Google › Voz › Reconocimiento sin conexión</b>, o usa <b>🔴 Grabar mensaje de voz</b>.</li></ol>' :
     '<ol>' +
-      '<li>Abre Yossmer con <b>Chrome</b> (no desde el visor de WhatsApp ni de Archivos).</li>' +
+      '<li>Abre Chaski con <b>Chrome</b> (no desde el visor de WhatsApp ni de Archivos).</li>' +
       '<li>En Chrome toca <b>⋮ › Configuración › Configuración de sitios › Micrófono</b> y quita el bloqueo.</li>' +
       '<li>En el teléfono: <b>Ajustes › Aplicaciones › Chrome › Permisos › Micrófono › Permitir</b>.</li>' +
       '<li>El dictado necesita <b>internet</b>. Sin internet usa <b>🔴 Grabar mensaje de voz</b>.</li>' +
-      '<li>Plan B que siempre funciona: toca la caja de texto y usa el <b>🎤 del teclado</b>. Yossmer entiende la frase igual.</li>' +
+      '<li>Plan B que siempre funciona: toca la caja de texto y usa el <b>🎤 del teclado</b>. Chaski entiende la frase igual.</li>' +
     '</ol>') +
     '<button class="btn-sec destacado" id="m-reintentar" style="text-align:center">🎙️ Pedir permiso otra vez</button>' +
     '<button class="cerrar" id="m-cerrar">Entendido</button>';
@@ -1027,7 +1027,7 @@ const CLIMA_CODIGOS = {
 const infoClima = (codigo, esDia=1) => { const c = CLIMA_CODIGOS[codigo] || ['—','🌡️','🌡️']; return { texto:c[0], icono: esDia ? c[1] : c[2] }; };
 const esLluvia = c => (c>=51 && c<=67) || (c>=80 && c<=82) || c>=95;
 let clima = null;
-try{ clima = JSON.parse(localStorage.getItem('yossmer_clima')); }catch(e){}
+try{ clima = JSON.parse(localStorage.getItem('chaski_clima')); }catch(e){}
 
 async function cargarClima(forzar=false){
   const c = datos.cfg.ciudad;
@@ -1042,7 +1042,7 @@ async function cargarClima(forzar=false){
     const r = await fetch(url);
     if(!r.ok) throw new Error(r.status);
     clima = { lugar:c.nombre, hora:Date.now(), d: await r.json() };
-    localStorage.setItem('yossmer_clima', JSON.stringify(clima));
+    localStorage.setItem('chaski_clima', JSON.stringify(clima));
   }catch(e){
     if(!clima) { $('c-desc').textContent = '📴 Sin internet. Conéctate para ver el clima'; $('clima').classList.remove('cargando'); $('c-icono').textContent='📡'; return; }
     aviso('📴 Sin internet: muestro el último clima guardado');
@@ -1129,16 +1129,16 @@ function elegirCiudad(c){
 }
 
 // ---------- ALARMAS DEL SISTEMA (solo en la app instalada) ----------
-// Se programan en Android, así suenan aunque Yossmer esté cerrada.
-const CANAL = 'alarmas_yossmer_v1';
+// Se programan en Android, así suenan aunque Chaski esté cerrada.
+const CANAL = 'alarmas_chaski_v1';
 let nativoListo = false, tProgramar = null;
 
 async function prepararNativo(){
   if(!NATIVO || nativoListo) return;
   try{
-    await Notis.createChannel({ id:CANAL, name:'Alarmas de Yossmer', description:'Suena a la hora de cada tarea',
+    await Notis.createChannel({ id:CANAL, name:'Alarmas de Chaski', description:'Suena a la hora de cada tarea',
       importance:5, visibility:1, sound:'alarma.wav', lights:true, lightColor:'#7C5CFF', vibration:true });
-    await Notis.createChannel({ id:'avisos_yossmer_v1', name:'Avisos previos', description:'Te avisa minutos antes',
+    await Notis.createChannel({ id:'avisos_chaski_v1', name:'Avisos previos', description:'Te avisa minutos antes',
       importance:4, visibility:1, vibration:true });
   }catch(e){}
   nativoListo = true;
@@ -1167,14 +1167,14 @@ function programarNativo(){
           const ms = d.getTime();
           if(i === 0 && t.sonada) continue;
           if(ms > ahora + 1500){
-            lista.push({ id:numeroDe(t.id, i*2), title:t.emoji+' '+t.texto, body:t.nota || '¡Es la hora, '+nombre()+'! Toca para abrir Yossmer',
-              largeBody:(t.nota ? t.nota+'\n' : '')+'⏰ '+hhmm(d), channelId:CANAL, smallIcon:'ic_stat_yossmer', iconColor:'#7C5CFF',
+            lista.push({ id:numeroDe(t.id, i*2), title:t.emoji+' '+t.texto, body:t.nota || '¡Es la hora, '+nombre()+'! Toca para abrir Chaski',
+              largeBody:(t.nota ? t.nota+'\n' : '')+'⏰ '+hhmm(d), channelId:CANAL, smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
               schedule:{ at:d, allowWhileIdle:true }, extra:{ tarea:t.id } });
           }
           const pre = ms - t.pre*60000;
           if(t.pre > 0 && pre > ahora + 1500 && !(i === 0 && t.avisoPre)){
             lista.push({ id:numeroDe(t.id, i*2+1), title:'⏳ En '+t.pre+' min: '+t.emoji+' '+t.texto, body:'Prepárate, '+nombre()+' 💪',
-              channelId:'avisos_yossmer_v1', smallIcon:'ic_stat_yossmer', iconColor:'#7C5CFF',
+              channelId:'avisos_chaski_v1', smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
               schedule:{ at:new Date(pre), allowWhileIdle:true }, extra:{ tarea:t.id } });
           }
         }
@@ -1504,7 +1504,7 @@ function alEscribir(){
   } else $('vista').textContent = r.fecha ? '📅 Día entendido, falta la hora' : '';
 }
 
-// Frases para animar a Yossmer (cambia una por día)
+// Frases para animar a Chaski (cambia una por día)
 const FRASES = [
   'Paso a paso se llega lejos 🐢', 'Hoy es un buen día para cumplir 💪', 'Tú puedes con todo lo de hoy 🔥',
   'Lo que se agenda, se cumple ✅', 'Un día a la vez 🌱', 'Pequeños logros, grandes resultados 🏆',
@@ -1608,7 +1608,7 @@ function pintarHistorial(){
 function exportarHistorial(){
   const l = datos.historial || [];
   if(!l.length){ aviso('Todavía no hay historial'); return; }
-  let txt = 'HISTORIAL DE ' + nombre().toUpperCase() + ' · Yossmer\n';
+  let txt = 'HISTORIAL DE ' + nombre().toUpperCase() + ' · Chaski\n';
   txt += 'Generado el ' + new Date().toLocaleString('es-BO') + '\n';
   txt += 'Tareas cumplidas: ' + (datos.stats.total||0) + ' · XP: ' + (datos.stats.xp||0) + ' · Mejor racha: ' + (datos.stats.rachaMax||0) + ' días\n';
   txt += '------------------------------------------\n';
@@ -1642,7 +1642,7 @@ function render(){
   $('t-racha').textContent = rachaViva + (rachaViva === 1 ? ' día seguido' : ' días seguidos');
 
   const hora = ahora.getHours();
-  const yo = datos.cfg.nombre || 'Yossmer';
+  const yo = datos.cfg.nombre || 'Chaski';
   $('t-saludo').textContent = (hora < 12 ? 'Buenos días, ' : hora < 19 ? 'Buenas tardes, ' : 'Buenas noches, ') + yo + (hora < 12 ? ' ☀️' : hora < 19 ? ' 🌤️' : ' 🌙');
   $('t-frase').textContent = fraseDelDia();
   const sig = pend.find(t => t.due >= Date.now());
@@ -1757,9 +1757,9 @@ function exportarCalendario(){
   if(!pend.length){ aviso('No hay tareas pendientes'); return; }
   const f = ms => { const d = new Date(ms); return d.getUTCFullYear()+dos(d.getUTCMonth()+1)+dos(d.getUTCDate())+'T'+dos(d.getUTCHours())+dos(d.getUTCMinutes())+'00Z'; };
   const limpio = s => String(s).replace(/\\/g,'\\\\').replace(/[,;]/g, m => '\\'+m).replace(/\n/g,' ');
-  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Yossmer//Agenda//ES\r\nCALSCALE:GREGORIAN\r\n';
+  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Chaski//Agenda//ES\r\nCALSCALE:GREGORIAN\r\n';
   pend.forEach(t => {
-    ics += 'BEGIN:VEVENT\r\nUID:'+t.id+'@yossmer\r\nDTSTAMP:'+f(Date.now())+'\r\nDTSTART:'+f(t.due)+'\r\nDTEND:'+f(t.due+30*60000)+'\r\n';
+    ics += 'BEGIN:VEVENT\r\nUID:'+t.id+'@chaski\r\nDTSTAMP:'+f(Date.now())+'\r\nDTSTART:'+f(t.due)+'\r\nDTEND:'+f(t.due+30*60000)+'\r\n';
     ics += 'SUMMARY:'+limpio(t.emoji+' '+t.texto)+'\r\n';
     if(t.nota) ics += 'DESCRIPTION:'+limpio(t.nota)+'\r\n';
     if(t.repetir === 'dia') ics += 'RRULE:FREQ=DAILY\r\n';
@@ -1769,7 +1769,7 @@ function exportarCalendario(){
     ics += 'END:VEVENT\r\n';
   });
   ics += 'END:VCALENDAR\r\n';
-  descargar('Yossmer-tareas.ics', ics, 'text/calendar');
+  descargar('Chaski-tareas.ics', ics, 'text/calendar');
   aviso('📅 Archivo descargado: ábrelo y elige tu Calendario');
 }
 function aplicarTema(){
@@ -1792,7 +1792,7 @@ function arreglarNombre(txt){
 
 // Muestra el paso 2 (permisos) con el saludo personalizado
 function pasarAPermisos(){
-  $('i-hola').innerHTML = '¡Mucho gusto, <b>'+esc(nombre())+'</b>! 🎉<br>Esta es tu agenda personal.<br>Yo me encargo de que no se te olvide nada.';
+  $('i-hola').innerHTML = '¡Mucho gusto, <b>'+esc(nombre())+'</b>! 🎉<br>Desde hoy yo corro con tus recados.<br>Tú solo dime qué hacer y cuándo.';
   $('paso-nombre').classList.add('oculto');
   $('paso-permisos').classList.remove('oculto');
 }
@@ -1869,7 +1869,7 @@ $('btn-entrar').onclick = async () => {
   setTimeout(() => $('inicio').classList.add('oculto'), 480);
   if(!datos.stats.bienvenida){
     datos.stats.bienvenida = true; guardar();
-    setTimeout(() => { confeti(); hablar(nombre()+', ya está todo listo. Toca el micrófono y dime qué tienes que hacer.'); aviso('🎙️ Toca el micrófono y di: "mañana a las 8 ir al gimnasio"'); }, 800);
+    setTimeout(() => { confeti(); hablar(nombre()+', ya está todo listo. Soy Chaski y desde hoy corro con tus recados. Toca el micrófono y dime qué tienes que hacer.'); aviso('🎙️ Toca el micrófono y di: "mañana a las 8 ir al gimnasio"'); }, 800);
   }
   if(!mic) setTimeout(() => aviso('🎙️ Micrófono sin permiso: ⚙️ › "El micrófono no funciona"'), 900);
   revisar();
@@ -1943,7 +1943,7 @@ $('a-pantalla').onchange = e => { datos.cfg.pantalla = e.target.checked; guardar
 $('temas').onclick = e => { const b = e.target.closest('button'); if(!b) return; datos.cfg.tema = b.dataset.t; guardar(); aplicarTema(); vibrar(20); };
 $('btn-probar').onclick = () => { abrirHoja(false); cola.push({ prueba:true, emoji:'🎉', texto:'Alarma de prueba', due:Date.now() }); if(!actual) mostrarAlarma(); };
 $('btn-permiso').onclick = async () => {
-  if(NATIVO){ const r = await Notis.requestPermissions(); aviso(r.display === 'granted' ? '🔔 Notificaciones activadas' : '❌ Actívalas en Ajustes › Apps › Yossmer'); return; }
+  if(NATIVO){ const r = await Notis.requestPermissions(); aviso(r.display === 'granted' ? '🔔 Notificaciones activadas' : '❌ Actívalas en Ajustes › Apps › Chaski'); return; }
   if(!('Notification' in window)){ aviso('Este navegador no tiene notificaciones; la alarma igual suena'); return; }
   try{ const r = await Notification.requestPermission(); aviso(r === 'granted' ? '🔔 Notificaciones activadas' : 'No se activaron; la alarma igual suena en pantalla'); }catch(e){}
 };
@@ -1973,12 +1973,12 @@ $('a-gps').onchange = e => { datos.cfg.gpsAlAbrir = e.target.checked; guardar();
 $('btn-prueba-cerrada').onclick = async () => {
   if(!NATIVO) return;
   await prepararNativo();
-  await Notis.schedule({ notifications:[{ id:7, title:'🎉 Prueba de Yossmer', body:'¡Funciona! Así suenan tus alarmas con la app cerrada',
-    channelId:CANAL, smallIcon:'ic_stat_yossmer', schedule:{ at:new Date(Date.now()+60000), allowWhileIdle:true } }] });
-  aviso('⏱️ Listo: cierra Yossmer y espera 1 minuto');
+  await Notis.schedule({ notifications:[{ id:7, title:'🎉 Prueba de Chaski', body:'¡Funciona! Así suenan tus alarmas con la app cerrada',
+    channelId:CANAL, smallIcon:'ic_stat_chaski', schedule:{ at:new Date(Date.now()+60000), allowWhileIdle:true } }] });
+  aviso('⏱️ Listo: cierra Chaski y espera 1 minuto');
 };
 $('btn-ics').onclick = exportarCalendario;
-$('btn-exportar').onclick = () => { descargar('Yossmer-copia-'+ymd(new Date())+'.json', JSON.stringify(datos, null, 2), 'application/json'); aviso('💾 Copia descargada (los audios no se incluyen)'); };
+$('btn-exportar').onclick = () => { descargar('Chaski-copia-'+ymd(new Date())+'.json', JSON.stringify(datos, null, 2), 'application/json'); aviso('💾 Copia descargada (los audios no se incluyen)'); };
 $('btn-importar').onclick = () => $('in-archivo').click();
 $('in-archivo').onchange = e => {
   const archivo = e.target.files[0]; if(!archivo) return;
@@ -1986,7 +1986,7 @@ $('in-archivo').onchange = e => {
     try{ const d = JSON.parse(txt); if(!Array.isArray(d.tareas)) throw 0;
       datos = { tareas:d.tareas, cfg:Object.assign(datos.cfg, d.cfg), stats:Object.assign(datos.stats, d.stats) };
       guardar(); aplicarTema(); render(); aviso('📂 Copia restaurada'); abrirHoja(false);
-    }catch(err){ aviso('Ese archivo no es una copia de Yossmer'); }
+    }catch(err){ aviso('Ese archivo no es una copia de Chaski'); }
   });
   e.target.value = '';
 };

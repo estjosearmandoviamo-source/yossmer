@@ -12,7 +12,7 @@ import sys
 ruta = sys.argv[1]
 x = open(ruta, encoding='utf-8').read()
 
-# --- Permisos que Yossmer necesita ---
+# --- Permisos que Chaski necesita ---
 permisos = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

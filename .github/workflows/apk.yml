@@ -1,5 +1,5 @@
-# Compila Yossmer como app de Android (APK) en los servidores de GitHub
-name: Construir APK de Yossmer
+# Compila Chaski como app de Android (APK) en los servidores de GitHub
+name: Construir APK de Chaski
 
 on:
   push:
@@ -53,19 +53,19 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Renombrar
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Yossmer.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Chaski.apk
 
       - name: Subir el APK
         uses: actions/upload-artifact@v4
         with:
-          name: Yossmer-APK
-          path: Yossmer.apk
+          name: Chaski-APK
+          path: Chaski.apk
 
       - name: Publicar descarga directa
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ultima
-          name: Yossmer (última versión)
-          body: "Toca **Yossmer.apk** para descargar e instalar en Android."
-          files: Yossmer.apk
+          name: Chaski (última versión)
+          body: "Toca **Chaski.apk** para descargar e instalar en Android."
+          files: Chaski.apk
           make_latest: true

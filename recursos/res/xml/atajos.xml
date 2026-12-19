@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Accesos rápidos al mantener presionado el ícono de Yossmer -->
+<!-- Accesos rápidos al mantener presionado el ícono de Chaski -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="ver_agenda"
@@ -9,7 +9,7 @@
         android:shortcutLongLabel="@string/atajo_largo">
         <intent
             android:action="android.intent.action.MAIN"
-            android:targetPackage="com.yossmer.agenda"
-            android:targetClass="com.yossmer.agenda.MainActivity" />
+            android:targetPackage="com.chaski.agenda"
+            android:targetClass="com.chaski.agenda.MainActivity" />
     </shortcut>
 </shortcuts>
