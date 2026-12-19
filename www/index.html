@@ -269,6 +269,22 @@
   .fila-nombre button{width:54px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--rosa),var(--violeta));font-size:22px}
   .fila-nombre button.escuchando{animation:latido 1s infinite}
 
+  /* Calendario del mes */
+  .cal-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}
+  .cal-cab b{font-size:17px;text-transform:capitalize}
+  .cal-cab button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--borde);font-size:17px}
+  .cal-sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+  .cal-sem span{font-size:11px;color:var(--suave);text-align:center;font-weight:700}
+  .cal-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-dias button{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.05);font-size:15px;position:relative;display:flex;align-items:center;justify-content:center}
+  .cal-dias button.vacio{background:none;pointer-events:none}
+  .cal-dias button.pasado{opacity:.28}
+  .cal-dias button.hoy{border:2px solid var(--cian)}
+  .cal-dias button.sel{background:linear-gradient(160deg,var(--violeta),var(--cian));font-weight:800}
+  .cal-dias button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--rosa)}
+  .cal-dias button.sel i{background:#fff}
+  .semana .dia.mas{width:46px;background:rgba(124,92,255,.18);border-color:rgba(124,92,255,.5);justify-content:center;font-size:20px}
+
   /* Elegir voz */
   .voces{display:flex;flex-direction:column;gap:8px;margin:10px 0}
   .voces button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--borde);text-align:left;transition:.2s}
@@ -435,10 +451,16 @@
           <option value="🚌">🚌 Viaje</option><option value="🌱">🌱 Campo</option>
         </select>
       </label>
-      <label>Aviso previo
+      <label>Avisarme antes
         <select id="f-pre">
-          <option value="0">Solo a la hora</option><option value="5" selected>5 min antes</option>
-          <option value="15">15 min antes</option><option value="60">1 hora antes</option>
+          <option value="0">Solo a la hora</option>
+          <option value="5" selected>5 min antes</option>
+          <option value="15">15 min antes</option>
+          <option value="30">30 min antes</option>
+          <option value="60">1 hora antes</option>
+          <option value="180">3 horas antes</option>
+          <option value="1440">1 día antes</option>
+          <option value="2880">2 días antes</option>
         </select>
       </label>
       <label style="grid-column:1/-1">Repetir
@@ -513,6 +535,7 @@
   <div class="ajuste">Velocidad al hablar <input type="range" id="a-vozvel" min="0.6" max="1.3" step="0.05"></div>
   <button class="btn-sec" id="btn-voces-ayuda">❓ No se escucha ninguna voz</button>
   <div class="ajuste">Vibrar <label class="interruptor"><input type="checkbox" id="a-vibrar"><i></i></label></div>
+  <div class="ajuste">Avisarme siempre <b>un día antes</b> <label class="interruptor"><input type="checkbox" id="a-diaantes"><i></i></label></div>
   <div class="ajuste">Mantener pantalla encendida <label class="interruptor"><input type="checkbox" id="a-pantalla"><i></i></label></div>
   <button class="btn-sec" id="btn-probar">🔊 Probar alarma ahora</button>
   <button class="btn-sec" id="btn-permiso">🔔 Permitir notificaciones</button>
@@ -553,6 +576,7 @@
     2. Si existe, activa <b>Inicio automático</b>.<br>
     3. En <b>Notificaciones › Alarmas de Chaski</b>: sonido activado y "Mostrar en pantalla".</p>
     <button class="btn-sec" id="btn-prueba-cerrada">⏱️ Probar con la app cerrada (suena en 1 minuto)</button>
+  <button class="btn-sec" id="btn-permisos-alarma">🔧 Revisar permisos de alarma</button>
   </div>
   <div id="bloque-web">
   <h3>Que suene aunque cierres la app</h3>
@@ -629,12 +653,13 @@ const Notis = plugin('LocalNotifications');   // alarmas del sistema
 const Voz   = plugin('SpeechRecognition');    // dictado de Google
 const Geo   = plugin('Geolocation');          // GPS
 const TTS   = plugin('TextToSpeech');         // la voz del teléfono
+const Alarma = plugin('AlarmaChaski');        // alarmas de verdad, a pantalla completa
 
 // ---------- 1. DATOS ----------
 function cargar(){
   const vacio = {
     tareas: [],
-    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'carlos',
+    cfg: { sonido:'campana', vol:0.8, voz:true, vibrar:true, pantalla:true, tema:'neon', apagar:'toque', tonoNombre:'', diaAntes:true, nombre:'', nombreElegido:false, voznombre:'', vozvel:1, persona:'carlos',
            ciudad:{ nombre:'Cesarzama', lat:-17.0, lon:-65.08 }, gpsAlAbrir:false },
     stats: { xp:0, racha:0, rachaMax:0, ultimo:'', dias:{}, total:0, logros:[] },
     historial: []
@@ -755,6 +780,34 @@ function parsear(entrada, base = new Date()){
     }
   }
   // e) El día
+  const NUM = { un:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, quince:15 };
+  const MESES_NOMBRE = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  // "15 de marzo", "el 3 de enero de 2027"
+  if(!dia && (m = t.match(/\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4}))?\b/i))){
+    const mesNum = MESES_NOMBRE.indexOf(m[2].toLowerCase().replace('setiembre','septiembre'));
+    const anio = m[3] ? +m[3] : base.getFullYear();
+    const d = new Date(anio, mesNum, +m[1]);
+    if(!isNaN(d)){
+      if(!m[3] && d < inicioDia(base)) d.setFullYear(anio + 1);   // si ya pasó, es del año que viene
+      dia = d; quitar(m);
+    }
+  }
+  // "en 2 semanas", "en 3 meses", "en 10 días"
+  if(!dia && (m = t.match(/\ben (\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) ?(d[ií]as?|semanas?|meses|mes|a[ñn]os?)\b/i))){
+    const n = NUM[m[1].toLowerCase()] || +m[1] || 1;
+    const u = m[2].toLowerCase();
+    const d = inicioDia(base);
+    if(u.startsWith('d')) d.setDate(d.getDate() + n);
+    else if(u.startsWith('s')) d.setDate(d.getDate() + n*7);
+    else if(u.startsWith('a')) d.setFullYear(d.getFullYear() + n);
+    else d.setMonth(d.getMonth() + n);
+    dia = d; quitar(m);
+  }
+  // "la próxima semana", "el mes que viene"
+  if(!dia && (m = t.match(/\b(?:la\s+)?(?:pr[oó]xima\s+semana|semana\s+que\s+viene|siguiente\s+semana)\b/i))){ dia = sumarDias(7); quitar(m); }
+  if(!dia && (m = t.match(/\b(?:el\s+)?(?:pr[oó]ximo\s+mes|mes\s+que\s+viene)\b/i))){ const d = inicioDia(base); d.setMonth(d.getMonth()+1); dia = d; quitar(m); }
+
   if(!dia && (m = t.match(/\bma[ñn]ana\b/i))){ dia = sumarDias(1); quitar(m); }
   if(!dia && (m = t.match(/\bhoy\b/i))){ dia = sumarDias(0); quitar(m); }
   if(!dia && (m = t.match(/\b(?:el\s+|este\s+|pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/i))){
@@ -1345,13 +1398,20 @@ function numeroDe(idTexto, n){
   return (Math.abs(h) % 90000000) * 20 + n;
 }
 
+// Dice "en 5 minutos", "en 1 hora", "mañana" según los minutos de antelación
+function antelacion(min){
+  if(min >= 2880) return 'en 2 días';
+  if(min >= 1440) return 'mañana';
+  if(min >= 60) return 'en ' + Math.round(min/60) + (min < 120 ? ' hora' : ' horas');
+  return 'en ' + min + ' min';
+}
+
 function programarNativo(){
   if(!NATIVO || !nativoListo) return;
   clearTimeout(tProgramar);
   tProgramar = setTimeout(async () => {
     try{
-      await Notis.cancelAll();
-      const ahora = Date.now(), lista = [];
+      const ahora = Date.now(), nativas = [], respaldo = [];
       datos.tareas.filter(t => !t.hecha).forEach(t => {
         const veces = t.repetir === 'no' ? 1 : 10;         // las repetidas: próximas 10
         for(let i = 0; i < veces; i++){
@@ -1359,27 +1419,60 @@ function programarNativo(){
           if(i > 0) d.setDate(d.getDate() + i*(t.repetir === 'dia' ? 1 : 7));
           const ms = d.getTime();
           if(i === 0 && t.sonada) continue;
+
+          // Alarma principal: suena fuerte y abre la pantalla completa
           if(ms > ahora + 1500){
-            lista.push({ id:numeroDe(t.id, i*2), title:t.emoji+' '+t.texto, body:t.nota || '¡Es la hora, '+nombre()+'! Toca para abrir Chaski',
-              largeBody:(t.nota ? t.nota+'\n' : '')+'⏰ '+hhmm(d), channelId:CANAL, smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
+            nativas.push({ id:numeroDe(t.id, i*3), cuando:ms, aviso:false,
+              titulo:'⏰ ' + t.emoji + ' ' + t.texto,
+              cuerpo:(t.nota ? t.nota + ' · ' : '') + '¡Es la hora, ' + nombre() + '!' });
+            respaldo.push({ id:numeroDe(t.id, i*3), title:t.emoji+' '+t.texto,
+              body:t.nota || '¡Es la hora, '+nombre()+'!',
+              channelId:CANAL, smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
               schedule:{ at:d, allowWhileIdle:true }, extra:{ tarea:t.id } });
           }
+
+          // Aviso previo elegido en la tarea
           const pre = ms - t.pre*60000;
           if(t.pre > 0 && pre > ahora + 1500 && !(i === 0 && t.avisoPre)){
-            lista.push({ id:numeroDe(t.id, i*2+1), title:'⏳ En '+t.pre+' min: '+t.emoji+' '+t.texto, body:'Prepárate, '+nombre()+' 💪',
+            nativas.push({ id:numeroDe(t.id, i*3+1), cuando:pre, aviso:true,
+              titulo:'⏳ ' + antelacion(t.pre) + ': ' + t.emoji + ' ' + t.texto,
+              cuerpo:'A las ' + hhmm(d) + (t.nota ? ' · ' + t.nota : '') + ' · ¡Prepárate, ' + nombre() + '!' });
+            respaldo.push({ id:numeroDe(t.id, i*3+1), title:'⏳ '+antelacion(t.pre)+': '+t.emoji+' '+t.texto,
+              body:'A las '+hhmm(d)+' · ¡Prepárate, '+nombre()+'!',
               channelId:'avisos_chaski_v1', smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
               schedule:{ at:new Date(pre), allowWhileIdle:true }, extra:{ tarea:t.id } });
           }
+
+          // Aviso automático de un día antes (si la tarea está lo bastante lejos)
+          const diaAntes = ms - 1440*60000;
+          if(datos.cfg.diaAntes && t.pre < 1440 && diaAntes > ahora + 1500){
+            nativas.push({ id:numeroDe(t.id, i*3+2), cuando:diaAntes, aviso:true,
+              titulo:'📅 Mañana: ' + t.emoji + ' ' + t.texto,
+              cuerpo:'Es mañana a las ' + hhmm(d) + '. Ve preparándote, ' + nombre() + '.' });
+            respaldo.push({ id:numeroDe(t.id, i*3+2), title:'📅 Mañana: '+t.emoji+' '+t.texto,
+              body:'Es mañana a las '+hhmm(d)+'. Ve preparándote.',
+              channelId:'avisos_chaski_v1', smallIcon:'ic_stat_chaski', iconColor:'#7C5CFF',
+              schedule:{ at:new Date(diaAntes), allowWhileIdle:true }, extra:{ tarea:t.id } });
+          }
         }
       });
-      if(lista.length) await Notis.schedule({ notifications: lista });
+
+      // Preferimos la alarma de verdad; si el teléfono no la tiene, usamos notificaciones
+      if(Alarma && Alarma.programar){
+        await Alarma.programar({ alarmas: nativas });
+      } else {
+        await Notis.cancelAll();
+        if(respaldo.length) await Notis.schedule({ notifications: respaldo });
+      }
     }catch(e){ console.log('No se pudo programar', e); }
   }, 400);
 }
 
 // Cuando la alarma se ve dentro de la app, se quita la del sistema
 function quitarAvisosNativos(){
-  if(NATIVO && Notis) Notis.removeAllDeliveredNotifications().catch(()=>{});
+  if(!NATIVO) return;
+  if(Alarma && Alarma.limpiar) Alarma.limpiar().catch(()=>{});
+  else if(Notis) Notis.removeAllDeliveredNotifications().catch(()=>{});
 }
 
 // Explica de dónde sale el clima y por qué a veces no coincide
@@ -1466,11 +1559,20 @@ function revisar(){
   const ahora = Date.now();
   datos.tareas.forEach(t => {
     if(t.hecha) return;
+    // Aviso automático de un día antes
+    if(datos.cfg.diaAntes && !t.avisoDia && t.pre < 1440 && ahora >= t.due - 1440*60000 && ahora < t.due - 60000){
+      t.avisoDia = true; guardar();
+      sonidoAviso(); vibrar([200,100,200]);
+      aviso('📅 Mañana: '+t.emoji+' '+t.texto+' a las '+hhmm(new Date(t.due)));
+      notificar('📅 Mañana tienes algo', t.emoji+' '+t.texto+' a las '+hhmm(new Date(t.due)));
+      if(datos.cfg.voz) hablar(nombre()+', recuerda que mañana a '+horaHablada(t.due)+' tienes '+minus(t.texto)+'.');
+    }
     if(t.pre > 0 && !t.avisoPre && ahora >= t.due - t.pre*60000 && ahora < t.due){
       t.avisoPre = true; guardar();
       sonidoAviso(); vibrar([150,80,150]);
-      aviso('⏳ En '+t.pre+' min: '+t.emoji+' '+t.texto);
-      notificar('⏳ En '+t.pre+' minutos', t.emoji+' '+t.texto);
+      aviso('⏳ '+antelacion(t.pre)+': '+t.emoji+' '+t.texto);
+      notificar('⏳ '+antelacion(t.pre), t.emoji+' '+t.texto+' · a las '+hhmm(new Date(t.due)));
+      if(datos.cfg.voz && t.pre >= 15) hablar(nombre()+', '+antelacion(t.pre)+' tienes '+minus(t.texto)+'.');
     }
     if(!t.sonada && ahora >= t.due){
       t.sonada = true; t.avisoPre = true; guardar();
@@ -1642,7 +1744,7 @@ function completar(t, puntual=false){
   else{
     const d = new Date(t.due);
     do{ d.setDate(d.getDate() + (t.repetir==='dia' ? 1 : 7)); }while(d.getTime() <= Date.now());
-    t.due = d.getTime(); t.sonada = false; t.avisoPre = false;
+    t.due = d.getTime(); t.sonada = false; t.avisoPre = false; t.avisoDia = false;
   }
   registrar('ok', t, puntual ? 'a tiempo 🎯' : '');
   s.rachaMax = Math.max(s.rachaMax || 0, s.racha || 0);
@@ -1665,7 +1767,7 @@ async function agregar(desdeVoz=false){
   const r = parsear(entrada);
   const valores = {
     texto: r.texto || entrada, nota: $('f-nota').value.trim(), emoji: $('f-emoji').value,
-    due, pre: +$('f-pre').value, repetir: $('f-rep').value, sonada:false, avisoPre:false
+    due, pre: +$('f-pre').value, repetir: $('f-rep').value, sonada:false, avisoPre:false, avisoDia:false
   };
   let tarea;
   if(editandoId){
@@ -1937,12 +2039,14 @@ function render(){
 
   // Tira de 14 días
   let semana = '';
-  for(let i = 0; i < 14; i++){
+  for(let i = 0; i < 21; i++){
     const d = new Date(); d.setDate(ahora.getDate()+i);
     const k = ymd(d);
     const n = pend.filter(t => ymd(new Date(t.due)) === k).length;
     semana += '<button class="dia'+(k===diaSel?' sel':'')+'" data-d="'+k+'"><small>'+(i===0?'Hoy':DIAS[d.getDay()])+'</small><b>'+d.getDate()+'</b><i>'+'•'.repeat(Math.min(n,3))+'</i></button>';
   }
+  // Botón para abrir el calendario completo y elegir cualquier día
+  semana += '<button class="dia mas" id="btn-cal" title="Ver el calendario">📅</button>';
   $('semana').innerHTML = semana;
 
   const fechaSel = new Date(diaSel+'T12:00');
@@ -1970,6 +2074,64 @@ function render(){
       '<div class="acc">'+(t.hecha ? '' : '<button data-a="ok" title="Hecho">✓</button>')+'<button data-a="del" title="Borrar">🗑</button></div></li>';
   }).join('');
   nuevoId = null;
+}
+
+// ---------- CALENDARIO: elegir cualquier día, de este mes o de dentro de un año ----------
+let mesCal = null;   // primer día del mes que se está viendo
+
+function verCalendario(){
+  const base = mesCal || new Date(diaSel + 'T12:00');
+  mesCal = new Date(base.getFullYear(), base.getMonth(), 1);
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const anio = mesCal.getFullYear(), mes = mesCal.getMonth();
+  const primerDia = new Date(anio, mes, 1).getDay();          // 0 = domingo
+  const diasDelMes = new Date(anio, mes + 1, 0).getDate();
+
+  // Cuántas tareas pendientes hay cada día
+  const porDia = {};
+  datos.tareas.filter(t => !t.hecha).forEach(t => {
+    const k = ymd(new Date(t.due));
+    porDia[k] = (porDia[k] || 0) + 1;
+  });
+
+  let celdas = '';
+  for(let i = 0; i < primerDia; i++) celdas += '<button class="vacio"></button>';
+  for(let d = 1; d <= diasDelMes; d++){
+    const fecha = new Date(anio, mes, d), k = ymd(fecha);
+    const clases = [];
+    if(fecha < hoy) clases.push('pasado');
+    if(k === ymd(new Date())) clases.push('hoy');
+    if(k === diaSel) clases.push('sel');
+    celdas += '<button class="'+clases.join(' ')+'" data-dia="'+k+'">'+d+(porDia[k] ? '<i></i>' : '')+'</button>';
+  }
+
+  $('modal-caja').innerHTML =
+    '<div class="cal-cab"><button id="cal-ant">‹</button>' +
+      '<b>'+MESES_L[mes]+' '+anio+'</b>' +
+      '<button id="cal-sig">›</button></div>' +
+    '<div class="cal-sem">'+DIAS.map(d => '<span>'+d+'</span>').join('')+'</div>' +
+    '<div class="cal-dias" id="cal-dias">'+celdas+'</div>' +
+    '<p class="nota-ayuda">🔴 El punto marca los días que ya tienen algo agendado. Puedes agendar con meses de anticipación.</p>' +
+    '<button class="btn-sec" id="cal-hoy" style="text-align:center">Volver a hoy</button>' +
+    '<button class="cerrar" id="m-cerrar">Cerrar</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = () => { mesCal = null; cerrarModal(); };
+  $('cal-ant').onclick = () => { mesCal = new Date(anio, mes - 1, 1); verCalendario(); };
+  $('cal-sig').onclick = () => { mesCal = new Date(anio, mes + 1, 1); verCalendario(); };
+  $('cal-hoy').onclick = () => { mesCal = null; elegirDia(ymd(new Date())); cerrarModal(); };
+  $('cal-dias').onclick = e => {
+    const b = e.target.closest('button[data-dia]'); if(!b) return;
+    elegirDia(b.dataset.dia); mesCal = null; cerrarModal();
+  };
+}
+
+// Elige un día: lo muestra en la lista y lo pone en el formulario
+function elegirDia(k){
+  diaSel = k; pestana = 'dia';
+  if(!editandoId && !manualFecha) $('f-fecha').value = k;
+  vibrar(15); render();
+  const d = new Date(k + 'T12:00'), hoy = ymd(new Date());
+  if(k !== hoy) aviso('📅 ' + DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_L[d.getMonth()]);
 }
 
 // ---------- 13. MODO RELOJ Y "MI DÍA" ----------
@@ -2186,9 +2348,22 @@ $('btn-entrar').onclick = async () => {
   }catch(e){}
   marcar('p-ubi', ubi);
   if(NATIVO){
+    // Alarmas exactas (Android 12+ las pide aparte)
     try{
-      const ex = await Notis.checkExactNotificationSetting();
-      if(ex.exact_alarm !== 'granted') await Notis.changeExactNotificationSetting();
+      if(Alarma && Alarma.puedeExactas){
+        const ex = await Alarma.puedeExactas();
+        if(!ex.puede){ aviso('⏰ Permite "Alarmas y recordatorios" para que suene a la hora exacta'); await espera(1200); await Alarma.pedirExactas(); await espera(900); }
+      } else {
+        const ex = await Notis.checkExactNotificationSetting();
+        if(ex.exact_alarm !== 'granted') await Notis.changeExactNotificationSetting();
+      }
+    }catch(e){}
+    // Que el ahorro de batería no apague las alarmas
+    try{
+      if(Alarma && Alarma.bateriaLibre){
+        const bat = await Alarma.bateriaLibre();
+        if(!bat.libre){ aviso('🔋 Permite que Chaski funcione sin restricción de batería'); await espera(1200); await Alarma.pedirBateriaLibre(); await espera(900); }
+      }
     }catch(e){}
     await prepararNativo();
   }
@@ -2230,9 +2405,8 @@ $('btn-clima').onclick = () => cargarClima(true);
 
 $('semana').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
-  diaSel = b.dataset.d; pestana = 'dia';
-  if(!editandoId && !manualFecha) $('f-fecha').value = diaSel;
-  vibrar(15); render();
+  if(b.id === 'btn-cal'){ verCalendario(); return; }
+  elegirDia(b.dataset.d);
 };
 document.querySelector('.pestanas').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -2345,6 +2519,8 @@ function probarVoz(){
 }
 
 $('a-vibrar').onchange = e => { datos.cfg.vibrar = e.target.checked; guardar(); vibrar(100); };
+$('a-diaantes').checked = datos.cfg.diaAntes !== false;
+$('a-diaantes').onchange = e => { datos.cfg.diaAntes = e.target.checked; guardar(); aviso(e.target.checked ? '📅 Te avisaré un día antes' : 'Ya no avisaré un día antes'); };
 $('a-pantalla').onchange = e => { datos.cfg.pantalla = e.target.checked; guardar();
   if(e.target.checked) pantallaEncendida(); else if(candado){ candado.release(); candado = null; } };
 $('temas').onclick = e => { const b = e.target.closest('button'); if(!b) return; datos.cfg.tema = b.dataset.t; guardar(); aplicarTema(); vibrar(20); };
@@ -2380,9 +2556,50 @@ $('a-gps').onchange = e => { datos.cfg.gpsAlAbrir = e.target.checked; guardar();
 $('btn-prueba-cerrada').onclick = async () => {
   if(!NATIVO) return;
   await prepararNativo();
-  await Notis.schedule({ notifications:[{ id:7, title:'🎉 Prueba de Chaski', body:'¡Funciona! Así suenan tus alarmas con la app cerrada',
-    channelId:CANAL, smallIcon:'ic_stat_chaski', schedule:{ at:new Date(Date.now()+60000), allowWhileIdle:true } }] });
-  aviso('⏱️ Listo: cierra Chaski y espera 1 minuto');
+  const cuando = Date.now() + 60000;
+  try{
+    if(Alarma && Alarma.programar){
+      // Se suma a las que ya hay, sin borrarlas
+      await Alarma.programar({ alarmas:[{ id:777001, cuando, aviso:false,
+        titulo:'🎉 Prueba de Chaski', cuerpo:'¡Funciona, '+nombre()+'! Así suenan tus alarmas' }] });
+      aviso('⏱️ Cierra Chaski y bloquea la pantalla. En 1 minuto se abrirá sola');
+      setTimeout(programarNativo, 70000);   // deja las alarmas reales como estaban
+    } else {
+      await Notis.schedule({ notifications:[{ id:777001, title:'🎉 Prueba de Chaski', body:'¡Funciona! Así suenan tus alarmas con la app cerrada',
+        channelId:CANAL, smallIcon:'ic_stat_chaski', schedule:{ at:new Date(cuando), allowWhileIdle:true } }] });
+      aviso('⏱️ Listo: cierra Chaski y espera 1 minuto');
+    }
+  }catch(e){ aviso('No se pudo programar la prueba'); }
+};
+
+// Revisar los permisos que hacen que la alarma no falle
+$('btn-permisos-alarma').onclick = async () => {
+  if(!NATIVO || !Alarma || !Alarma.puedeExactas) return;
+  let exactas = true, bateria = true, avisos = true;
+  try{ exactas = (await Alarma.puedeExactas()).puede; }catch(e){}
+  try{ bateria = (await Alarma.bateriaLibre()).libre; }catch(e){}
+  try{ avisos = (await Notis.checkPermissions()).display === 'granted'; }catch(e){}
+  $('modal-caja').innerHTML =
+    '<h2>🔧 Permisos de la alarma</h2>' +
+    '<div class="estado-mic" style="margin-bottom:10px">' +
+      (avisos ? '✅' : '❌') + ' Mostrar notificaciones<br>' +
+      (exactas ? '✅' : '❌') + ' Alarmas a la hora exacta<br>' +
+      (bateria ? '✅' : '❌') + ' Funcionar sin límite de batería' +
+    '</div>' +
+    (exactas && bateria && avisos
+      ? '<p class="nota-ayuda">Todo listo. Tus alarmas sonarán aunque la app esté cerrada. 🎉</p>'
+      : '<p class="nota-ayuda">Falta algo. Toca los botones de abajo y activa lo que te pida el teléfono.</p>') +
+    (avisos ? '' : '<button class="btn-sec" id="p-avisos" style="text-align:center">🔔 Permitir notificaciones</button>') +
+    (exactas ? '' : '<button class="btn-sec" id="p-exactas" style="text-align:center">⏰ Permitir alarmas exactas</button>') +
+    (bateria ? '' : '<button class="btn-sec" id="p-bateria" style="text-align:center">🔋 Quitar el límite de batería</button>') +
+    '<button class="btn-sec" id="p-ajustes" style="text-align:center">⚙️ Abrir los ajustes de Chaski</button>' +
+    '<button class="cerrar" id="m-cerrar">Cerrar</button>';
+  $('modal').classList.remove('oculto');
+  $('m-cerrar').onclick = cerrarModal;
+  const bA = $('p-avisos'); if(bA) bA.onclick = () => Notis.requestPermissions().catch(()=>{});
+  const bE = $('p-exactas'); if(bE) bE.onclick = () => Alarma.pedirExactas().catch(()=>{});
+  const bB = $('p-bateria'); if(bB) bB.onclick = () => Alarma.pedirBateriaLibre().catch(()=>{});
+  $('p-ajustes').onclick = () => Alarma.abrirAjustesApp().catch(()=>{});
 };
 $('btn-ics').onclick = exportarCalendario;
 $('btn-exportar').onclick = () => { descargar('Chaski-copia-'+ymd(new Date())+'.json', JSON.stringify(datos, null, 2), 'application/json'); aviso('💾 Copia descargada (los audios no se incluyen)'); };
